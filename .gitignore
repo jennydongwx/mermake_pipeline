@@ -1,0 +1,14 @@
+/.snakemake/
+/data/
+/results/
+/logs/
+/config/codebook.csv
+/config/local.yaml
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+# Workstation-specific integration inputs; keep local NAS paths/configuration.
+/tests/interop/test_mermake.toml
+/tests/interop/test_mermake_set1.toml
+/tests/interop/mermake_manifest.json

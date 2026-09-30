@@ -1,0 +1,32 @@
+# Run from D:/mermake_pipeline (WSL: /mnt/d/mermake_pipeline).
+CONDA = "/mnt/c/Users/RenLabUser/anaconda3/Scripts/conda.exe"
+PROBE = "D:/mermake_pipeline/tests/interop/probe.py"
+OUT = "results/interop/snakemake"
+
+rule all:
+    input:
+        OUT + "/verified.txt"
+
+rule windows_write:
+    input:
+        "tests/interop/probe.py"
+    output:
+        OUT + "/value.txt"
+    shell:
+        '"{CONDA}" run -n mermake_w_drift --no-capture-output python "{PROBE}" write'
+
+rule windows_verify:
+    input:
+        value=OUT + "/value.txt",
+        script="tests/interop/probe.py"
+    output:
+        OUT + "/verified.txt"
+    shell:
+        '"{CONDA}" run -n mermake_w_drift --no-capture-output python "{PROBE}" verify'
+
+# Explicit target only; deliberately fails before creating its output.
+rule intentional_failure:
+    output:
+        OUT + "/must_not_exist.txt"
+    shell:
+        '"{CONDA}" run -n mermake_w_drift --no-capture-output python "{PROBE}" fail'

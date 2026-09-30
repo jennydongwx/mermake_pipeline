@@ -1,0 +1,10 @@
+rule single_cell:
+    input:
+        counts=expand(OUT + "/assignment/{fov}.csv", fov=FOVS)
+    output:
+        adata=OUT + "/single_cell/" + SAMPLE + ".h5ad"
+    params:
+        sample=SAMPLE,
+        fovs=FOVS
+    script:
+        "../scripts/07_single_cell.py"

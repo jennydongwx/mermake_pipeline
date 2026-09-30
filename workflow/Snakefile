@@ -1,0 +1,46 @@
+configfile: "config/config.yaml"
+
+import re
+from snakemake.exceptions import WorkflowError
+
+def identifiers(key):
+    values = config[key]
+    if not isinstance(values, list) or not values:
+        raise WorkflowError(f"{key} must be a nonempty ordered list")
+    values = [str(value) for value in values]
+    if len(set(values)) != len(values):
+        raise WorkflowError(f"{key} contains duplicates")
+    if any(not re.fullmatch(r"[A-Za-z0-9_\-]+", value) for value in values):
+        raise WorkflowError(f"{key} identifiers must contain only letters, digits, _ or -")
+    return values
+
+HYBES = identifiers("hybes")
+FOVS = identifiers("fovs")
+COLORS = identifiers("colors")
+SAMPLE = str(config["sample"])
+if not re.fullmatch(r"[A-Za-z0-9_\-]+", SAMPLE):
+    raise WorkflowError("sample must be a simple identifier")
+REF = config.get("reference_round") or HYBES[len(HYBES) // 2]
+if REF not in HYBES:
+    raise WorkflowError("reference_round must be listed in hybes")
+RAW = config["raw_root"].replace("\\", "/").rstrip("/")
+OUT = config["results_root"].replace("\\", "/").rstrip("/") + "/" + SAMPLE
+
+wildcard_constraints:
+    fov="(?:" + "|".join(map(re.escape, FOVS)) + ")"
+
+# First rule is the default target; both downstream branches are required.
+rule all:
+    input:
+        OUT + "/single_cell/" + SAMPLE + ".h5ad",
+        OUT + "/single_molecule/" + SAMPLE + ".parquet",
+        OUT + "/single_molecule/chunks"
+
+include: "rules/01_fitting.smk"
+include: "rules/02_compute_drift.smk"
+include: "rules/03_decoding.smk"
+include: "rules/04_segmentation.smk"
+include: "rules/05_stitch_segmentation.smk"
+include: "rules/06_molecule_assignment.smk"
+include: "rules/07_single_cell.smk"
+include: "rules/08_single_molecule.smk"

@@ -1,0 +1,13 @@
+# Candidate native-Windows orchestration environment; NOT validated.
+# Separate from the Python 3.8 notebook reproduction environment.
+name: mermake-workflow
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - snakemake>=8,<10
+# Workflow orchestration only. Module-specific environments are deferred until
+# CUDA, MERMAKE 0.0.72, and Cellpose 2 requirements are confirmed.

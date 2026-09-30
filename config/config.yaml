@@ -1,0 +1,14 @@
+# One tissue/sample per run. Paths are relative to the repository root.
+sample: example_sample
+raw_root: data/raw
+results_root: results
+codebook: config/codebook.csv
+# Acquisition order, NOT alphabetical order. Replace these example names.
+hybes: [H1, H2, H3]
+fovs: [FOV001, FOV002]
+colors: [0, 1, 2]
+# null selects hybes[len(hybes) // 2]; for even counts this is the later middle.
+# Set explicitly if MERMAKE 0.0.72 uses a different convention.
+reference_round: null
+# Optional acquisition metadata for stitching; supply once its format is known.
+stitch_metadata: null
