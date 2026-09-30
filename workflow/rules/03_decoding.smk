@@ -1,6 +1,7 @@
 rule decoding:
     input:
         fits=rules.fitting.output.fits,
+        fitting_validated=rules.validate_fitting.output.report,
         drift=rules.compute_drift.output.drift,
         codebook=config["codebook"]
     output:

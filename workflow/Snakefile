@@ -25,6 +25,19 @@ if REF not in HYBES:
     raise WorkflowError("reference_round must be listed in hybes")
 RAW = config["raw_root"].replace("\\", "/").rstrip("/")
 OUT = config["results_root"].replace("\\", "/").rstrip("/") + "/" + SAMPLE
+WINDOWS_REPO = config["windows_repo_root"].replace("\\", "/").rstrip("/")
+MERMAKE_SETTINGS = config["mermake_settings"]
+
+configured_fov_numbers = {str(key): int(value) for key, value in config.get("fov_numbers", {}).items()}
+FOV_NUMBERS = {}
+for fov in FOVS:
+    match = re.search(r"(\d+)$", fov)
+    if fov in configured_fov_numbers:
+        FOV_NUMBERS[fov] = configured_fov_numbers[fov]
+    elif match:
+        FOV_NUMBERS[fov] = int(match.group(1))
+    else:
+        raise WorkflowError(f"No numeric index found for FOV {fov}; add it to fov_numbers")
 
 wildcard_constraints:
     fov="(?:" + "|".join(map(re.escape, FOVS)) + ")"

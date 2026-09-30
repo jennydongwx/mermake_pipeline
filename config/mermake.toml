@@ -1,0 +1,49 @@
+﻿[paths]
+#### Base settings for mermake_H0:v0.0.73; workflow overrides ranges and outputs
+codebook = ''  
+psf_file = '''\\132.239.201.42\DragonNas1\dragonNas4\PANCAN__GBM39__06_20_2025__mermake\dic_psfff_Dragon_60X_cy5_300pix.pkl'''  
+flat_field_tag = '''\\132.239.201.42\DragonNas1\dragonNas4\Beaumont4GBM_08_12_2026\flat_field\'''
+
+hyb_range = 'R0_*_set1:R15_*_set1'
+hyb_folders = [
+				'''\\132.239.201.42\DragonNas1\dragonNas4\Beaumont4GBM_08_12_2026''',
+				'''\\132.239.201.42\DragonNas2\Beaumont4GBM_08_12_2026''',
+				]
+output_folder = 'D:/mermake_pipeline/results/mermake_test'
+redo = false
+
+#---------------------------------------------------------------------------------------#
+#---------------------------------------------------------------------------------------#
+#           you probably dont have to change any of the settings below                  #
+#---------------------------------------------------------------------------------------#
+#---------------------------------------------------------------------------------------#
+fov_range = '74:74'
+hyb_save =  '{fov}--{tag}--col{icol}__Xhfits.npz'
+dapi_save = '{fov}--{tag}--dapiFeatures.npz'
+#drift_save = 'drift_{fov}--_set{iset}.pkl'
+drift_save = 'trick.pkl'
+regex = '''([A-z]+)(\d+)_(.+)_set(\d+)(.*)''' #use triple quotes to avoid double escape
+
+[hybs]
+tile_size = 300
+overlap = 89
+beta = 0.0001
+threshold = 1000 ##lowered for A750, originally 2000
+blur_radius = 30
+delta = 1
+delta_fit = 3
+sigmaZ = 1
+sigmaXY = 1.5
+
+
+[dapi]
+tile_size = 500
+overlap = 89
+beta = 0.01
+threshold = 3.0
+blur_radius = 50
+delta = 5
+delta_fit = 5
+sigmaZ = 1
+sigmaXY = 1.5
+

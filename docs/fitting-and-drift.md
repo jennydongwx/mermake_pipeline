@@ -19,13 +19,13 @@ and contained finite values. Empty arrays are allowed.
 
 All files report MERMAKE **0.0.73** in embedded metadata. Saved settings differ
 from the supplied TOML only in output folder and drift filename. This is
-evidence of fitting-file integrity, not proof of the stopped Snakemake run,
-exact 0.0.72 reproduction, or scientific spot quality.
+evidence of fitting-file integrity and format compatibility, but it is not a
+scientific spot-quality assessment.
 
 Run the CPU-only validator in the Windows environment:
 
 ```powershell
-& C:\Users\RenLabUser\anaconda3\envs\mermake_w_drift\python.exe -B tests\interop\validate_fitting.py
+& C:\Users\RenLabUser\anaconda3\envs\mermake_H0\python.exe -B tests\interop\validate_fitting.py
 ```
 
 It writes `results/mermake_test/fitting_validation_report.json`, including
@@ -37,18 +37,26 @@ Expected rounds and channel count use the previously preflighted manifest.
 
 The test TOML now uses `drift_save = 'trick.pkl'`. A filename alone is not
 enough: the file must exist before fitting starts. In the inspected installed
-0.0.72 code, `ImageQueue.containerize` also deserializes it into four fields.
+MERMAKE code, `ImageQueue.containerize` also deserializes it into four fields.
 Consequently the test launcher creates a four-item placeholder pickle if
 absent; it refuses to overwrite an unexpected existing file. The placeholder
 is `[[], [], 'SKIP_INTERNAL_DRIFT', 'NOT_A_DRIFT_RESULT']`. MERMAKE's drift
 function sees that the path exists and skips calculation. This compatibility
-mechanism is source-inspected but has not been exercised in a new fitting run.
+mechanism was exercised with the MERMAKE 0.0.73 fitting run.
 
 The existing empty `trick_drift.pkl` and real drift file are preserved and
 excluded from fitting validation. The dummy is never a module 2 input/output.
 Only compute_drift may produce the scientific drift.pkl consumed by decoding.
 
-No GPU fitting was restarted for this change. The production fitting adapter
-remains a placeholder; the separate interoperability launcher contains this
-skip mechanism. Parameter-change invalidation still needs implementation
-before production use because MERMAKE may reuse existing fitting files.
+## Production module 1
+
+`prepare_fitting_settings` creates one TOML and one sentinel per FOV. It forces
+the output directory and filenames to match Snakemake, restricts MERMAKE to the
+configured FOV and ordered hybe range, and sets `redo = false`. Snakemake calls
+`workflow/scripts/run_mermake.cmd`, which activates `mermake_H0` before running
+MERMAKE. The GPU resource serializes FOV jobs on a single configured GPU.
+
+`validate_fitting` loads every declared DAPI and color NPZ, requires embedded
+MERMAKE version 0.0.73, verifies the expected arrays are finite `N x 8`
+matrices, and writes `{fov}.validated.json`. Compute drift and decoding require
+that marker, so corrupt or stale-version fitting outputs cannot flow downstream.

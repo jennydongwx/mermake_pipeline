@@ -20,5 +20,5 @@ rule mermake_windows:
         gpu=1
     shell:
         '"/mnt/c/Users/RenLabUser/anaconda3/Scripts/conda.exe" run '
-        '-n mermake_w_drift --no-capture-output python '
+        '-n mermake_H0 --no-capture-output python '
         '"D:/mermake_pipeline/tests/interop/mermake_probe.py" run'

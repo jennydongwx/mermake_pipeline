@@ -1,9 +1,8 @@
 # mermake_pipeline
 
-Snakemake skeleton for one MERFISH tissue/sample per run. The eight modules
-define file dependencies; scientific processing is **not implemented yet**.
-Every script intentionally raises `NotImplementedError` rather than writing
-fake scientific outputs. Nothing is submitted to GitHub automatically.
+Snakemake pipeline for one MERFISH tissue/sample per run. Module 1 fitting is
+implemented and validated with MERMAKE 0.0.73. Modules 2-8 retain their file
+contracts while their scientific implementations are developed.
 
 ```mermaid
 flowchart LR
@@ -51,6 +50,12 @@ are not modeled yet because their names and contents have not been supplied.
 Raw data, local configuration, codebooks, and generated results are ignored
 by Git. Keep a separate configuration for each sample/run.
 
+Module 1 also requires `mermake_settings`, the checked-in base MERMAKE TOML,
+and `windows_repo_root`, the Windows path to this checkout. Snakemake derives
+one TOML per FOV, overriding its FOV/hybe ranges, output folder, output naming,
+`redo`, and drift sentinel. If an FOV name does not end in its numeric image
+index, provide the index under `fov_numbers`.
+
 ## Module contracts
 
 All paths below are relative to `results/{sample}/`.
@@ -79,9 +84,9 @@ typo. Stitch metadata can be configured as an explicit input file via
 
 ## Planning a run
 
-Snakemake runs in WSL, launching scientific modules in Windows conda
-environments. The bridge test passed; the real fitting run was stopped at the
-user's request. Existing outputs have now passed read-only integrity checks.
+Snakemake runs in WSL, launching module 1 through a Windows batch file that
+activates `mermake_H0` and runs `mermake settings.toml`, matching the validated
+Anaconda Prompt invocation. Fresh MERMAKE 0.0.73 outputs passed integrity checks.
 See [module 1 validation and drift split](docs/fitting-and-drift.md).
 
 ```bash
@@ -94,7 +99,8 @@ snakemake --snakefile workflow/Snakefile --configfile config/local.yaml --cores 
 Supply real paths, ordered hybes, FOVs, colors, and a codebook before a dry run.
 The checked-in example data do not exist: a default dry run should report
 missing inputs. With valid inputs a dry run should build the graph without
-executing adapters. An actual run will fail intentionally at the placeholders.
+executing adapters. Module 1 is runnable; downstream placeholder modules fail
+explicitly until their implementations are added.
 Do not use empty files or `--touch` to make a production run appear successful.
 
 CPU, memory, GPU resources, scheduler profiles, and per-module environments
@@ -103,9 +109,10 @@ are not estimates of the scientific workload.
 
 ## Implementation sources and decisions still needed
 
-- Fitting: external [MERMAKE](https://github.com/deprekate/MERMAKE), requested
-  version **0.0.72**. The adapter must enforce that version and skip internal
-  drift using a dedicated sentinel. No invocation or environment compatibility is assumed yet.
+- Fitting: external [MERMAKE](https://github.com/deprekate/MERMAKE), version
+  **0.0.73** in `mermake_H0`. The Windows launcher mirrors the successful
+  manual invocation. Per-FOV settings use a dedicated sentinel to skip internal
+  drift, and every NPZ is validated before downstream rules run.
 - Decoding: `D:/PANCAN/Beaumont4GBM_08_12_2026/fitfov.py` (future `decode.py`).
 - Segmentation: Cellpose **2**, using `segm_assign_fov.py` in that directory.
 - Stitching: that script and `090226_stitched_segm_set234.ipynb`.
@@ -126,10 +133,8 @@ Before connecting implementations, confirm:
 5. Native Windows Snakemake compatibility, GPU/CUDA setup, and CPU/memory needs.
    Cellpose 2.2 is installed in the reviewed notebook environment; segmentation
    still needs its own dependency and execution review.
-6. Whether MERMAKE can process one selected FOV and accept an explicit reference
-   round; otherwise adapt rule granularity to its supported API.
-7. Exact merfisheyes chunk format and preprocessing options from the local
+6. Exact merfisheyes chunk format and preprocessing options from the local
    notebook, plus metadata needed in the final AnnData object.
 
-Local scientific scripts have not been copied or modified. Review those with
-the next implementation step rather than guessing their internal contracts.
+The current decoding source and shared helper are staged under `src/`; they
+still require cleanup before module 3 is connected.

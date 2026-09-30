@@ -6,7 +6,7 @@ Verified on this workstation on 2026-09-28:
   `/tmp/mermake-snakemake-interop`.
 - Snakemake 7.32.4 with PuLP 2.7.0. Snakemake 8.30.0 could not be installed
   with this Python version; this is a bridge test, not the final environment.
-- Both rules launched Windows Python in the existing `mermake_w_drift` conda
+- Both rules launched Windows Python in the existing `mermake_H0` conda
   environment, verified `sys.platform == 'win32'`, and exchanged a file.
 - The second invocation reported no work to do.
 - The failure target exited Windows Python with code 7, and Snakemake exited

@@ -11,7 +11,7 @@ The original source TOML and installed MERMAKE implementation remain unchanged.
 The current module split supersedes the original fitting-and-drift test:
 see `docs/fitting-and-drift.md`. Fitting validation excludes all drift files.
 
-`mermake_probe.py prepare`, run in Windows `mermake_w_drift`, discovers the
+`mermake_probe.py prepare`, run in Windows `mermake_H0`, discovers the
 selected images using MERMAKE's own folder filter, verifies all sixteen
 rounds and image shapes, and generates `test_mermake_set1.toml` and
 `mermake_manifest.json`. It changes only the round selection, test output

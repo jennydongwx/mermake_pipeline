@@ -7,8 +7,12 @@ codebook: config/codebook.csv
 hybes: [H1, H2, H3]
 fovs: [FOV001, FOV002]
 colors: [0, 1, 2]
+mermake_settings: config/mermake.toml
+windows_repo_root: D:/mermake_pipeline
+# Optional overrides when an FOV name does not end in its numeric image index.
+fov_numbers: {}
 # null selects hybes[len(hybes) // 2]; for even counts this is the later middle.
-# Set explicitly if MERMAKE 0.0.72 uses a different convention.
+# Set explicitly if the installed MERMAKE version uses a different convention.
 reference_round: null
 # Optional acquisition metadata for stitching; supply once its format is known.
 stitch_metadata: null

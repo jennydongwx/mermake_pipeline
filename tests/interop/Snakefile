@@ -13,7 +13,7 @@ rule windows_write:
     output:
         OUT + "/value.txt"
     shell:
-        '"{CONDA}" run -n mermake_w_drift --no-capture-output python "{PROBE}" write'
+        '"{CONDA}" run -n mermake_H0 --no-capture-output python "{PROBE}" write'
 
 rule windows_verify:
     input:
@@ -22,11 +22,11 @@ rule windows_verify:
     output:
         OUT + "/verified.txt"
     shell:
-        '"{CONDA}" run -n mermake_w_drift --no-capture-output python "{PROBE}" verify'
+        '"{CONDA}" run -n mermake_H0 --no-capture-output python "{PROBE}" verify'
 
 # Explicit target only; deliberately fails before creating its output.
 rule intentional_failure:
     output:
         OUT + "/must_not_exist.txt"
     shell:
-        '"{CONDA}" run -n mermake_w_drift --no-capture-output python "{PROBE}" fail'
+        '"{CONDA}" run -n mermake_H0 --no-capture-output python "{PROBE}" fail'
