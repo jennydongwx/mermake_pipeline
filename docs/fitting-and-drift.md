@@ -1,14 +1,15 @@
 # Fitting validation and separate drift module
 
-Module 1 now produces only Xh fits and DAPI features. Module 2 computes drift
-from DAPI features for one FOV across ordered hybes; decoding is module 3 and
-depends on both. Modules 4-8 are segmentation, stitch segmentation, molecule
-assignment, single-cell processing, and single-molecule processing.
+Module 1 produces only Xh fits and DAPI features. Module 2 computes drift from
+DAPI features and immediately decodes the same FOV across ordered hybes.
+Modules 3-7 are segmentation, stitch segmentation, molecule assignment,
+single-cell processing, and single-molecule processing.
 
-`workflow/scripts/compute_drift.py` is intentionally a placeholder. Its output
-is `results/{sample}/drift/{fov}/drift.pkl`, keeping each FOV's drift separate.
-Its payload schema and algorithm are not yet defined. The shared reference
-configuration is used by compute_drift and segmentation, not fitting.
+The module 2 decoding adapter is intentionally a placeholder. It produces both
+`results/{sample}/drift/{fov}/drift.pkl` and
+`results/{sample}/decoding/decodedNew_{fov}.npz`. Its drift payload schema and
+decoding algorithm are not yet finalized. Decoding and segmentation use the
+same reference-round configuration; fitting does not.
 
 ## Existing fitting outputs
 
@@ -46,7 +47,7 @@ mechanism was exercised with the MERMAKE 0.0.73 fitting run.
 
 The existing empty `trick_drift.pkl` and real drift file are preserved and
 excluded from fitting validation. The dummy is never a module 2 input/output.
-Only compute_drift may produce the scientific drift.pkl consumed by decoding.
+Only module 2 may produce the scientific drift pickle alongside decoded data.
 
 ## Production module 1
 
@@ -58,5 +59,5 @@ MERMAKE. The GPU resource serializes FOV jobs on a single configured GPU.
 
 `validate_fitting` loads every declared DAPI and color NPZ, requires embedded
 MERMAKE version 0.0.73, verifies the expected arrays are finite `N x 8`
-matrices, and writes `{fov}.validated.json`. Compute drift and decoding require
-that marker, so corrupt or stale-version fitting outputs cannot flow downstream.
+matrices, and writes `{fov}.validated.json`. Module 2 requires that marker, so
+corrupt or stale-version fitting outputs cannot flow into drift or decoding.

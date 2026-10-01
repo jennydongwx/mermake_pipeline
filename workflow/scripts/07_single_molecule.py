@@ -1,4 +1,4 @@
-"""03_decoding: implementation pending; inputs/outputs are defined in the matching rule.
+﻿"""07_single_molecule: implementation pending; inputs/outputs are defined in the matching rule.
 
 Snakemake provides snakemake.input, .output, .params, and .wildcards.
 Implement the adapter here after confirming the scientific data contract.
@@ -6,5 +6,6 @@ Never create empty outputs to simulate successful processing.
 """
 
 raise NotImplementedError(
-    "03_decoding is a skeleton only. Add the scientific implementation before execution."
+    "07_single_molecule is a skeleton only. Add the scientific implementation before execution."
 )
+

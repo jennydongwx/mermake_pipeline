@@ -8,4 +8,4 @@ rule molecule_assignment:
     params:
         reference_round=REF
     script:
-        "../scripts/06_molecule_assignment.py"
+        "../scripts/05_molecule_assignment.py"

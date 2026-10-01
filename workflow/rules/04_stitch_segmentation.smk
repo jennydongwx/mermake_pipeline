@@ -8,4 +8,4 @@ rule stitch_segmentation:
         reference_round=REF,
         fovs=FOVS
     script:
-        "../scripts/05_stitch_segmentation.py"
+        "../scripts/04_stitch_segmentation.py"

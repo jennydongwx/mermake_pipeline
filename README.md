@@ -7,21 +7,19 @@ contracts while their scientific implementations are developed.
 ```mermaid
 flowchart LR
     Raw[Raw Zarr images] --> F[1. Fitting]
-    F --> R[2. Compute drift]
-    F --> D[3. Decoding]
-    R --> D
+    F --> D[2. Drift + decoding]
     Codebook[Codebook] --> D
-    Raw --> S[4. Segmentation]
-    S --> T[5. Stitch segmentation]
-    D --> A[6. Molecule assignment]
+    Raw --> S[3. Segmentation]
+    S --> T[4. Stitch segmentation]
+    D --> A[5. Molecule assignment]
     T --> A
-    A --> C[7. Single cell processing]
-    A --> M[8. Single molecule processing]
+    A --> C[6. Single cell processing]
+    A --> M[7. Single molecule processing]
 ```
 
 ## Layout and configuration
 
-`workflow/Snakefile` loads eight rule files in `workflow/rules/`. Matching
+`workflow/Snakefile` loads seven module rule files in `workflow/rules/`. Matching
 adapters live in `workflow/scripts/`. Edit `config/config.yaml` or supply a
 local override file. Run commands from the repository root.
 
@@ -41,9 +39,9 @@ All configured FOVs must exist in all configured hybes. Hybes are explicitly
 listed in acquisition order, never sorted alphabetically. With
 `reference_round: null`, the shared reference is `hybes[len(hybes) // 2]`.
 An even number of rounds selects the later middle round; confirm this choice
-when implementing compute_drift. An explicit
-reference override must occur in the hybe list. Both compute-drift and segmentation
-receive exactly the same resolved reference.
+when implementing decoding. An explicit reference override must occur in the
+hybe list. Decoding's drift calculation and segmentation receive exactly the
+same resolved reference.
 
 The example assumes `{raw_root}/{hybe}/{fov}.zarr`. Associated per-FOV folders
 are not modeled yet because their names and contents have not been supplied.
@@ -63,13 +61,12 @@ All paths below are relative to `results/{sample}/`.
 | Module | Job scope | Outputs |
 | --- | --- | --- |
 | 1. Fitting | One FOV, all hybes/colors | `fitting/{fov}--{hybe}--dapiFeatures.npz`, `fitting/{fov}--{hybe}--col{color}__Xhfits.npz` |
-| 2. Compute drift | One FOV, all hybes | `drift/{fov}/drift.pkl` |
-| 3. Decoding | One FOV, all hybes/colors | `decoding/decodedNew_{fov}.npz` |
-| 4. Segmentation | One FOV, reference hybe | `segmentation/{fov}--{ref_round}--dapi_segm.npz` |
-| 5. Stitch segmentation | All sample FOVs | `stitching/imfsegm.npz` |
-| 6. Molecule assignment | One FOV | `assignment/{fov}.csv`, `assignment/{fov}.parquet` |
-| 7. Single cell | All sample FOVs | `single_cell/{sample}.h5ad` |
-| 8. Single molecule | All sample FOVs | `single_molecule/{sample}.parquet`, `single_molecule/chunks/` |
+| 2. Drift and decoding | One FOV, all hybes/colors | `drift/{fov}/drift.pkl`, `decoding/decodedNew_{fov}.npz` |
+| 3. Segmentation | One FOV, reference hybe | `segmentation/{fov}--{ref_round}--dapi_segm.npz` |
+| 4. Stitch segmentation | All sample FOVs | `stitching/imfsegm.npz` |
+| 5. Molecule assignment | One FOV | `assignment/{fov}.csv`, `assignment/{fov}.parquet` |
+| 6. Single cell | All sample FOVs | `single_cell/{sample}.h5ad` |
+| 7. Single molecule | All sample FOVs | `single_molecule/{sample}.parquet`, `single_molecule/chunks/` |
 
 Fitting is deliberately one job per FOV so no concurrent jobs write the same
 DAPI features. Per-hybe/color parallelism can be introduced once
@@ -137,4 +134,4 @@ Before connecting implementations, confirm:
    notebook, plus metadata needed in the final AnnData object.
 
 The current decoding source and shared helper are staged under `src/`; they
-still require cleanup before module 3 is connected.
+still require cleanup before module 2 is connected.

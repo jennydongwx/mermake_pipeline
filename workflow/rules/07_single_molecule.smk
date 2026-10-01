@@ -8,4 +8,4 @@ rule single_molecule:
         sample=SAMPLE,
         fovs=FOVS
     script:
-        "../scripts/08_single_molecule.py"
+        "../scripts/07_single_molecule.py"

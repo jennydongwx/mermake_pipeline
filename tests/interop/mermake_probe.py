@@ -67,7 +67,7 @@ def run():
         raise RuntimeError('Test config changed; prepare again')
     OUT.mkdir(parents=True, exist_ok=True)
     # A real four-item pickle is required by MERMAKE's input loader.
-    # This sentinel is private to fitting, NEVER used by compute_drift/decoding.
+    # This sentinel is private to fitting and is never used by module 2.
     sentinel = OUT / 'trick.pkl'
     payload = [[], [], 'SKIP_INTERNAL_DRIFT', 'NOT_A_DRIFT_RESULT']
     if not sentinel.exists():

@@ -7,4 +7,4 @@ rule single_cell:
         sample=SAMPLE,
         fovs=FOVS
     script:
-        "../scripts/07_single_cell.py"
+        "../scripts/06_single_cell.py"

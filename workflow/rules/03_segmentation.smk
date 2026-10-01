@@ -7,4 +7,4 @@ rule segmentation:
         reference_round=REF,
         cellpose_major=2
     script:
-        "../scripts/04_segmentation.py"
+        "../scripts/03_segmentation.py"
