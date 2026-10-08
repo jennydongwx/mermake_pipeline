@@ -12,6 +12,8 @@ windows_repo_root: D:/mermake_pipeline
 decoding_config: config/decoding.example.toml
 decoding_gene_set: RNA_s2
 decoding_iset: 1
+segmentation_config: config/segmentation.example.toml
+segmentation_calibration_fov: FOV001
 # Optional existing fitting folder, relative to the repository. By default,
 # Module 1 writes to results/{sample}/fitting.
 # fitting_results_root: results/mermake_test

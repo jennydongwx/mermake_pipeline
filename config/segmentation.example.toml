@@ -1,0 +1,44 @@
+[paths]
+data_folder = '''\\132.239.201.42\DragonNas1\dragonNas4\Beaumont4GBM_08_12_2026'''
+segmentation_folder = '''D:\mermake_pipeline\results\segmentation'''
+flat_field_file = '''\\132.239.201.42\DragonNas1\dragonNas4\Beaumont4GBM_08_12_2026\flat_field\med_col_raw2.npz'''
+psf_file = '''\\132.239.201.42\DragonNas1\dragonNas3\dic_psfff_Dragon_60X_cy5_300pix.pkl'''
+
+[reference]
+round = "R2_MER_s0__P2_A1__P2_A2"
+
+[calibration]
+fov = "Conv_zscan1_074"
+approval_file = '''D:\mermake_pipeline\results\segmentation\calibration.approved.json'''
+# Set true to rerun segmentation and require visual approval even when the
+# configuration fingerprint already has a valid approval.
+force = false
+
+[run]
+update_existing_shape = true
+
+[deconvolution]
+flat_blur_size = 20
+size = 300
+pad = 100
+method = "wiener"
+beta = 0.01
+niter = 50
+gpu = true
+force = true
+
+[cellpose]
+model_type = "nuclei"
+gpu = true
+# XY downsampling factor before Cellpose.
+resc = 3
+image_scale = 30000
+channels = [0, 0]
+diameter = 30
+flow_threshold = -10
+cellprob_threshold = -10
+min_size = 5000
+do_3d = true
+anisotropy = 1.0
+stitch_threshold = 0.05
+normalize = true

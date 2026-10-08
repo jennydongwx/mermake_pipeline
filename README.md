@@ -70,7 +70,7 @@ All paths below are relative to `results/{sample}/`.
 | --- | --- | --- |
 | 1. Fitting | One FOV, all hybes/colors | `fitting/{fov}--{hybe}--dapiFeatures.npz`, `fitting/{fov}--{hybe}--col{color}__Xhfits.npz` |
 | 2. Drift and decoding | One FOV, all hybes/colors | `decoding/{gene_set}/driftNew_{fov}--.pkl`, `decoding/{gene_set}/decodedNew_{fov}.npz` |
-| 3. Segmentation | One FOV, reference hybe | `segmentation/{fov}--{ref_round}--dapi_segm.npz` |
+| 3. Segmentation | All FOVs in one persistent process, reference hybe | `segmentation/{fov}--{ref_round}--dapi_segm.npz` |
 | 4. Stitch segmentation | All sample FOVs | `stitching/imfsegm.npz` |
 | 5. Molecule assignment | One FOV | `assignment/{fov}.csv`, `assignment/{fov}.parquet` |
 | 6. Single cell | All sample FOVs | `single_cell/{sample}.h5ad` |
@@ -149,3 +149,5 @@ Joblib parallel orchestration. See [module 2 drift and decoding](docs/module2-de
 The combined segmentation, stitching, and molecule-assignment source has been
 split into module-specific files with shared spatial utilities. See
 [Modules 3–5 source map](docs/modules3-5-source-map.md).
+Module 3 requires visual approval of a calibration FOV before tissue-wide
+segmentation. See [Module 3 segmentation calibration](docs/module3-segmentation.md).

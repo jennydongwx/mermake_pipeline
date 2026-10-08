@@ -2,11 +2,19 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from dataclasses import replace
 
 import numpy as np
 
 from mermake_pipeline.assignment import process_single_fov
 from mermake_pipeline.spatial_helpers import fov_name, fov_set_number, orient_fov
+from mermake_pipeline.segmentation_run import (
+    calibration_is_current,
+    configuration_fingerprint,
+    load_segmentation_config,
+    run_segmentations,
+    write_approval,
+)
 
 
 class SpatialHelperTests(unittest.TestCase):
@@ -59,6 +67,84 @@ class SpatialHelperTests(unittest.TestCase):
             self.assertEqual(counts.columns.tolist(), ["GeneA", "GeneB"])
             self.assertEqual(counts.loc[1].tolist(), [1, 1])
             self.assertTrue(result["parquet"].endswith(f"{fov}_RNAs0.parquet"))
+
+    def test_segmentation_approval_tracks_parameters_and_force(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            config_file = root / "segmentation.toml"
+            approval = root / "approved.json"
+            config_file.write_text(
+                """
+[paths]
+data_folder = 'raw'
+segmentation_folder = 'segmentation'
+flat_field_file = 'flat.npz'
+psf_file = 'psf.pkl'
+[reference]
+round = 'R2_ref'
+[calibration]
+fov = 'Conv_zscan1_074'
+approval_file = 'APPROVAL'
+force = false
+[cellpose]
+diameter = 30
+channels = [0, 0]
+""".replace("APPROVAL", approval.as_posix()),
+                encoding="utf-8",
+            )
+            config = load_segmentation_config(config_file)
+            mask = root / "segmentation.npz"
+            np.savez_compressed(mask, segm=np.ones((1, 2, 2)), shape=np.array((1, 2, 2)))
+            write_approval(config, mask)
+            self.assertTrue(calibration_is_current(config))
+
+            forced = replace(
+                config,
+                calibration=replace(config.calibration, force=True),
+            )
+            self.assertFalse(calibration_is_current(forced))
+            self.assertTrue(calibration_is_current(forced, respect_force=False))
+
+            original_fingerprint = configuration_fingerprint(config)
+            changed = replace(
+                config,
+                cellpose=replace(config.cellpose, diameter=45),
+            )
+            self.assertNotEqual(original_fingerprint, configuration_fingerprint(changed))
+            self.assertFalse(calibration_is_current(changed))
+
+    def test_segmentation_batch_preserves_order_and_uses_one_call(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            config_file = root / "segmentation.toml"
+            config_file.write_text(
+                """
+[paths]
+data_folder = 'raw'
+segmentation_folder = 'segmentation'
+flat_field_file = 'flat.npz'
+psf_file = 'psf.pkl'
+[reference]
+round = 'R2_ref'
+[calibration]
+fov = 'Conv_zscan1_074'
+approval_file = 'approved.json'
+[cellpose]
+channels = [0, 0]
+""",
+                encoding="utf-8",
+            )
+            config = load_segmentation_config(config_file)
+            fovs = ["Conv_zscan1_074", "Conv_zscan1_075"]
+            expected = [root / "074.npz", root / "075.npz"]
+            with patch(
+                "mermake_pipeline.segmentation_run.segment_fovs",
+                return_value=[str(path) for path in expected],
+            ) as batch:
+                outputs = run_segmentations(config, fovs)
+            self.assertEqual(outputs, expected)
+            self.assertEqual(batch.call_args.args[0], fovs)
+            self.assertFalse(batch.call_args.kwargs["redo"])
 
 
 if __name__ == "__main__":
