@@ -1,0 +1,20 @@
+sample: module4_integration
+raw_root: data/raw
+results_root: results
+fitting_results_root: results/module4_inputs/fitting
+codebook: config/codebook.csv
+hybes: [R2_MER_s0__P2_A1__P2_A2_set1]
+fovs: [Conv_zscan1_073, Conv_zscan1_074]
+colors: [0]
+mermake_settings: config/mermake.toml
+windows_repo_root: D:/mermake_pipeline
+reference_round: R2_MER_s0__P2_A1__P2_A2_set1
+fov_numbers:
+  Conv_zscan1_073: 73
+  Conv_zscan1_074: 74
+decoding_config: config/decoding.rna_s0_test.toml
+decoding_gene_set: RNA_s0
+decoding_iset: 1
+segmentation_config: config/segmentation.example.toml
+segmentation_calibration_fov: Conv_zscan1_074
+stitching_config: config/stitching.example.toml

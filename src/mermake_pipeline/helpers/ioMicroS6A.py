@@ -4575,11 +4575,11 @@ def get_drift_edge(iseg,icompfov,pos_pix=None,resc=None,segm_fls=None,
     expected_drift = (pos_pix[iseg]-pos_pix[icompfov])*resc[1:]
     fl,fl_ref = segm_fls[iseg],segm_fls[icompfov]
     
-    fov,tag,set_ = get_fov_tag_set(fl)
-    fov_ref,tag,set_ = get_fov_tag_set(fl_ref)
+    fov,tag,_ = get_fov_tag_set(fl)
+    fov_ref,tag_ref,_ = get_fov_tag_set(fl_ref)
     dapi_fld =save_folder+os.sep
-    fl1=dapi_fld+fov+r'--'+tag+'--'+set_+'dapiFeatures.npz'
-    fl2=dapi_fld+fov_ref+r'--'+tag+'--'+set_+'dapiFeatures.npz'
+    fl1=dapi_fld+fov+r'--'+tag+r'--dapiFeatures.npz'
+    fl2=dapi_fld+fov_ref+r'--'+tag_ref+r'--dapiFeatures.npz'
     #fl2=dapi_fld+r'Conv_zscan__059--A1_LamA_Nup98_D16--_D16dapiFeatures.npz'
     X,X_ref = np.load(fl1)['Xh_plus'][:,:3],np.load(fl2)['Xh_plus'][:,:3]
     #X,X_ref = np.load(fl1)['Xh_minus'][:,:3],np.load(fl2)['Xh_minus'][:,:3]
@@ -4770,11 +4770,11 @@ def get_drift_edge(iseg,icompfov,pos_pix=None,resc=None,segm_fls=None,save_folde
     expected_drift = (pos_pix[iseg]-pos_pix[icompfov])*resc[1:]
     fl,fl_ref = segm_fls[iseg],segm_fls[icompfov]
     
-    fov,tag,set_ = get_fov_tag_set(fl)
-    fov_ref,tag,set_ = get_fov_tag_set(fl_ref)
+    fov,tag,_ = get_fov_tag_set(fl)
+    fov_ref,tag_ref,_ = get_fov_tag_set(fl_ref)
     dapi_fld =save_folder+os.sep
-    fl1=dapi_fld+fov+r'--'+tag+'--'+set_+'dapiFeatures.npz'
-    fl2=dapi_fld+fov_ref+r'--'+tag+'--'+set_+'dapiFeatures.npz'
+    fl1=dapi_fld+fov+r'--'+tag+r'--dapiFeatures.npz'
+    fl2=dapi_fld+fov_ref+r'--'+tag_ref+r'--dapiFeatures.npz'
     #fl2=dapi_fld+r'Conv_zscan__059--A1_LamA_Nup98_D16--_D16dapiFeatures.npz'
     
     Xh,Xh_ref = np.load(fl1)['Xh_plus'][:,:],np.load(fl2)['Xh_plus'][:,:]
@@ -4839,11 +4839,11 @@ def get_drift_edge(iseg,icompfov,pos_pix=None,resc=None,segm_fls=None,save_folde
     expected_drift = (pos_pix[iseg]-pos_pix[icompfov])*resc[1:]
     fl,fl_ref = segm_fls[iseg],segm_fls[icompfov]
     
-    fov,tag,set_ = get_fov_tag_set(fl)
-    fov_ref,tag,set_ = get_fov_tag_set(fl_ref)
+    fov,tag,_ = get_fov_tag_set(fl)
+    fov_ref,tag_ref,_ = get_fov_tag_set(fl_ref)
     dapi_fld =save_folder+os.sep
-    fl1=dapi_fld+fov+r'--'+tag+'--'+set_+'dapiFeatures.npz'
-    fl2=dapi_fld+fov_ref+r'--'+tag+'--'+set_+'dapiFeatures.npz'
+    fl1=dapi_fld+fov+r'--'+tag+r'--dapiFeatures.npz'
+    fl2=dapi_fld+fov_ref+r'--'+tag_ref+r'--dapiFeatures.npz'
     #fl2=dapi_fld+r'Conv_zscan__059--A1_LamA_Nup98_D16--_D16dapiFeatures.npz'
     
     Xh,Xh_ref = np.load(fl1)['Xh_plus'][:,:],np.load(fl2)['Xh_plus'][:,:]

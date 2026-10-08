@@ -151,3 +151,6 @@ split into module-specific files with shared spatial utilities. See
 [Modules 3–5 source map](docs/modules3-5-source-map.md).
 Module 3 requires visual approval of a calibration FOV before tissue-wide
 segmentation. See [Module 3 segmentation calibration](docs/module3-segmentation.md).
+
+Module 4 uses explicit segmentation inputs and supports strict optional
+position refinement. See [Module 4 stitched segmentation](docs/module4-stitching.md).

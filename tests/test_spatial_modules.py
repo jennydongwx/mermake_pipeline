@@ -8,6 +8,7 @@ import numpy as np
 
 from mermake_pipeline.assignment import process_single_fov
 from mermake_pipeline.spatial_helpers import fov_name, fov_set_number, orient_fov
+from mermake_pipeline.stitching import validate_stitched_archive
 from mermake_pipeline.segmentation_run import (
     calibration_is_current,
     configuration_fingerprint,
@@ -145,6 +146,22 @@ channels = [0, 0]
             self.assertEqual(outputs, expected)
             self.assertEqual(batch.call_args.args[0], fovs)
             self.assertFalse(batch.call_args.kwargs["redo"])
+
+    def test_stitched_archive_validation(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "imfsegm.npz"
+            files = ["a.npz", "b.npz"]
+            np.savez_compressed(
+                path,
+                coordsf=np.array([[0, 4, 0, 4], [3, 7, 0, 4]]),
+                resc=np.array([1.0, 3.0, 3.0]),
+                pix_size=0.325,
+                segm_fls=np.array(files),
+                imfsegm=np.zeros((2, 7, 4), dtype=np.int32),
+            )
+            metrics = validate_stitched_archive(path, expected_files=files)
+            self.assertEqual(metrics["shape"], (2, 7, 4))
+            self.assertEqual(metrics["fovs"], 2)
 
 
 if __name__ == "__main__":

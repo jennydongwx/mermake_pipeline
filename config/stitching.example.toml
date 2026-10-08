@@ -1,0 +1,14 @@
+[paths]
+raw_folder = '''\\132.239.201.42\DragonNas1\dragonNas4\Beaumont4GBM_08_12_2026'''
+segmentation_folder = '''D:\mermake_pipeline\results\segmentation'''
+fitting_folder = '''D:\mermake_pipeline\results\mermake_test'''
+output_file = '''D:\mermake_pipeline\results\stitching\imfsegm.npz'''
+
+[run]
+set_name = "_set1"
+
+[stitching]
+raw_pixel_size_zxy = [0.4, 0.108333, 0.108333]
+refine = false
+niter = 10
+pad = 100

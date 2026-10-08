@@ -6,6 +6,7 @@
 /config/local.yaml
 /config/decoding.local.toml
 /config/segmentation.local.toml
+/config/stitching.local.toml
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/

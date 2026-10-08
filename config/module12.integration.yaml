@@ -32,3 +32,4 @@ decoding_gene_set: RNA_s0
 decoding_iset: 1
 segmentation_config: config/segmentation.example.toml
 segmentation_calibration_fov: Conv_zscan1_074
+stitching_config: config/stitching.example.toml

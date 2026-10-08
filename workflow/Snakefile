@@ -32,6 +32,7 @@ DECODING_CONFIG = config.get("decoding_config")
 DECODING_GENE_SET = str(config.get("decoding_gene_set", "RNA"))
 DECODING_ISET = int(config.get("decoding_iset", 1))
 SEGMENTATION_CONFIG = config.get("segmentation_config")
+STITCHING_CONFIG = config.get("stitching_config")
 SEGMENTATION_CALIBRATION_FOV = str(config.get("segmentation_calibration_fov", FOVS[0]))
 if SEGMENTATION_CALIBRATION_FOV not in FOVS:
     raise WorkflowError("segmentation_calibration_fov must be listed in fovs")
