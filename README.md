@@ -145,3 +145,7 @@ Before connecting implementations, confirm:
 The current decoding source and shared helper are staged under `src/`; they
 now have typed run configuration, explicit first-run `medH` handling, and
 Joblib parallel orchestration. See [module 2 drift and decoding](docs/module2-decoding.md).
+
+The combined segmentation, stitching, and molecule-assignment source has been
+split into module-specific files with shared spatial utilities. See
+[Modules 3–5 source map](docs/modules3-5-source-map.md).
