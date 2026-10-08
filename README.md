@@ -86,6 +86,9 @@ files there, since Snakemake manages directory outputs on reruns.
 The single-cell extension is `.h5ad`, interpreting the supplied `.h5adt` as a
 typo. Stitch metadata can be configured as an explicit input file via
 `stitch_metadata`; it remains optional until its actual source is known.
+Module 6 combines Module 5 count tables into a sparse AnnData object with
+segmentation-derived morphology and spatial coordinates. See
+[Module 6 single-cell processing](docs/module6-single-cell.md).
 
 ## Planning a run
 

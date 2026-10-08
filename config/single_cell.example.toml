@@ -1,0 +1,29 @@
+[paths]
+stitched_file = "results/module4_integration/stitching/imfsegm.npz"
+output_file = "results/single_cell_test/Beaumont4GBM_set1_RNAs0.h5ad"
+
+[run]
+sample = "Beaumont4GBM_set1"
+tissue_iset = 1
+fovs = ["Conv_zscan1_073", "Conv_zscan1_074"]
+redo = false
+
+[spatial]
+raw_pixel_size_zxy = [0.4, 0.108333, 0.108333]
+
+[execution]
+n_jobs = 2
+backend = "threading"
+verbose = 10
+
+[[panels]]
+name = "RNAs0"
+assignment_folder = "results/assignment_parallel_test/RNA_s0"
+suffix = "_RNAs0"
+
+# Add further panels for a joint object. Duplicate gene names are qualified by
+# panel in var_names while the original name remains in var["gene_name"].
+# [[panels]]
+# name = "RNAs1"
+# assignment_folder = "results/RNA_s1/assignment"
+# suffix = "_RNAs1"

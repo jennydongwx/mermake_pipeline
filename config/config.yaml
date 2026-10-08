@@ -17,6 +17,11 @@ segmentation_calibration_fov: FOV001
 stitching_config: config/stitching.example.toml
 assignment_config: config/assignment.example.toml
 assignment_library_suffix: "_RNAs0"
+single_cell_config: config/single_cell.example.toml
+# For a joint multi-panel object, list every panel/FOV CSV here so Snakemake
+# can track all inputs. Omit for the current Module 5 panel and FOV list.
+# single_cell_inputs: [results/panel0/FOV001_RNAs0.csv]
+# single_cell_stitched: results/example_sample/stitching/imfsegm.npz
 # Optional existing fitting folder, relative to the repository. By default,
 # Module 1 writes to results/{sample}/fitting.
 # fitting_results_root: results/mermake_test

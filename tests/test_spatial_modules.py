@@ -5,10 +5,12 @@ from unittest.mock import patch
 from dataclasses import replace
 
 import numpy as np
+import pandas as pd
 
 from mermake_pipeline.assignment import process_single_fov
 from mermake_pipeline.spatial_helpers import fov_name, fov_set_number, orient_fov
 from mermake_pipeline.stitching import validate_stitched_archive
+from mermake_pipeline.single_cell import PanelConfig, SingleCellConfig, build_single_cell
 from mermake_pipeline.segmentation_run import (
     calibration_is_current,
     configuration_fingerprint,
@@ -162,6 +164,57 @@ channels = [0, 0]
             metrics = validate_stitched_archive(path, expected_files=files)
             self.assertEqual(metrics["shape"], (2, 7, 4))
             self.assertEqual(metrics["fovs"], 2)
+
+    def test_single_cell_merges_fovs_and_qualifies_shared_genes(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            stitched = root / "imfsegm.npz"
+            mosaic = np.zeros((1, 2, 3), dtype=np.int32)
+            mosaic[0, 0, :] = 7_000_001
+            mosaic[0, 1, :] = 7_000_002
+            np.savez_compressed(stitched, imfsegm=mosaic, resc=np.ones(3))
+            panel0 = root / "panel0"
+            panel1 = root / "panel1"
+            panel0.mkdir()
+            panel1.mkdir()
+            for fov, cell_id in (("fov_a", 7_000_001), ("fov_b", 7_000_002)):
+                pd.DataFrame(
+                    {"Shared": [1], "Only0": [2]},
+                    index=pd.Index([cell_id], name="Cell ID"),
+                ).to_csv(panel0 / f"{fov}_RNAs0.csv")
+                pd.DataFrame(
+                    {"Shared": [3], "Only1": [4]},
+                    index=pd.Index([cell_id], name="Cell ID"),
+                ).to_csv(panel1 / f"{fov}_RNAs1.csv")
+            output = root / "sample.h5ad"
+            config = SingleCellConfig(
+                source=root / "config.toml",
+                stitched_file=stitched,
+                output_file=output,
+                sample="sample",
+                tissue_iset=1,
+                fovs=("fov_a", "fov_b"),
+                panels=(
+                    PanelConfig("RNAs0", panel0, "_RNAs0"),
+                    PanelConfig("RNAs1", panel1, "_RNAs1"),
+                ),
+                raw_pixel_size_zxy=(1.0, 1.0, 1.0),
+                n_jobs=1,
+                backend="threading",
+                verbose=0,
+                redo=False,
+            )
+            build_single_cell(config)
+            import anndata as ad
+
+            adata = ad.read_h5ad(output)
+            self.assertEqual(adata.shape, (2, 4))
+            self.assertEqual(
+                adata.var_names.tolist(),
+                ["RNAs0__Shared", "Only0", "RNAs1__Shared", "Only1"],
+            )
+            self.assertEqual(int(adata.X.sum()), 20)
+            self.assertEqual(adata.obsm["X_spatial"].shape, (2, 2))
 
 
 if __name__ == "__main__":

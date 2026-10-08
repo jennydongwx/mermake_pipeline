@@ -35,6 +35,16 @@ SEGMENTATION_CONFIG = config.get("segmentation_config")
 STITCHING_CONFIG = config.get("stitching_config")
 ASSIGNMENT_CONFIG = config.get("assignment_config")
 ASSIGNMENT_SUFFIX = str(config.get("assignment_library_suffix", ""))
+SINGLE_CELL_CONFIG = config.get("single_cell_config")
+if not SINGLE_CELL_CONFIG:
+    raise WorkflowError("single_cell_config must point to a Module 6 TOML file")
+SINGLE_CELL_COUNTS = config.get("single_cell_inputs") or [
+    OUT + "/assignment/" + fov + ASSIGNMENT_SUFFIX + ".csv" for fov in FOVS
+]
+SINGLE_CELL_COUNTS = [str(path).replace("\\", "/") for path in SINGLE_CELL_COUNTS]
+SINGLE_CELL_STITCHED = str(
+    config.get("single_cell_stitched", OUT + "/stitching/imfsegm.npz")
+).replace("\\", "/")
 SEGMENTATION_CALIBRATION_FOV = str(config.get("segmentation_calibration_fov", FOVS[0]))
 if SEGMENTATION_CALIBRATION_FOV not in FOVS:
     raise WorkflowError("segmentation_calibration_fov must be listed in fovs")
