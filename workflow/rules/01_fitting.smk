@@ -4,11 +4,11 @@ rule prepare_fitting_settings:
         base=MERMAKE_SETTINGS
     output:
         settings=OUT + "/settings/mermake_{fov}.toml",
-        sentinel=OUT + "/fitting/trick_{fov}.pkl"
+        sentinel=FITTING_OUT + "/trick_{fov}.pkl"
     params:
         fov_number=lambda wildcards: FOV_NUMBERS[wildcards.fov],
         hyb_range=HYBES[0] + ":" + HYBES[-1],
-        windows_output=WINDOWS_REPO + "/" + OUT + "/fitting"
+        windows_output=WINDOWS_REPO + "/" + FITTING_OUT
     script:
         "../scripts/prepare_fitting_settings.py"
 
@@ -18,8 +18,8 @@ rule fitting:
         settings=rules.prepare_fitting_settings.output.settings,
         sentinel=rules.prepare_fitting_settings.output.sentinel
     output:
-        dapi=expand(OUT + "/fitting/{{fov}}--{hybe}--dapiFeatures.npz", hybe=HYBES),
-        fits=expand(OUT + "/fitting/{{fov}}--{hybe}--col{color}__Xhfits.npz", hybe=HYBES, color=COLORS)
+        dapi=expand(FITTING_OUT + "/{{fov}}--{hybe}--dapiFeatures.npz", hybe=HYBES),
+        fits=expand(FITTING_OUT + "/{{fov}}--{hybe}--col{color}__Xhfits.npz", hybe=HYBES, color=COLORS)
     params:
         launcher=WINDOWS_REPO + "/workflow/scripts/run_mermake.cmd",
         windows_settings=lambda wildcards: WINDOWS_REPO + "/" + OUT + "/settings/mermake_" + wildcards.fov + ".toml"
@@ -33,11 +33,11 @@ rule validate_fitting:
         dapi=rules.fitting.output.dapi,
         fits=rules.fitting.output.fits
     output:
-        report=OUT + "/fitting/{fov}.validated.json"
+        report=FITTING_OUT + "/{fov}.validated.json"
     params:
         launcher=WINDOWS_REPO + "/workflow/scripts/run_validate_fitting.cmd",
-        directory=WINDOWS_REPO + "/" + OUT + "/fitting",
-        windows_report=lambda wildcards: WINDOWS_REPO + "/" + OUT + "/fitting/" + wildcards.fov + ".validated.json",
+        directory=WINDOWS_REPO + "/" + FITTING_OUT,
+        windows_report=lambda wildcards: WINDOWS_REPO + "/" + FITTING_OUT + "/" + wildcards.fov + ".validated.json",
         hybes=",".join(HYBES),
         colors=",".join(COLORS),
         expected_version="0.0.73"

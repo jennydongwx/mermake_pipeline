@@ -25,8 +25,12 @@ if REF not in HYBES:
     raise WorkflowError("reference_round must be listed in hybes")
 RAW = config["raw_root"].replace("\\", "/").rstrip("/")
 OUT = config["results_root"].replace("\\", "/").rstrip("/") + "/" + SAMPLE
+FITTING_OUT = config.get("fitting_results_root", OUT + "/fitting").replace("\\", "/").rstrip("/")
 WINDOWS_REPO = config["windows_repo_root"].replace("\\", "/").rstrip("/")
 MERMAKE_SETTINGS = config["mermake_settings"]
+DECODING_CONFIG = config.get("decoding_config")
+DECODING_GENE_SET = str(config.get("decoding_gene_set", "RNA"))
+DECODING_ISET = int(config.get("decoding_iset", 1))
 
 configured_fov_numbers = {str(key): int(value) for key, value in config.get("fov_numbers", {}).items()}
 FOV_NUMBERS = {}

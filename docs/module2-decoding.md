@@ -133,3 +133,19 @@ count of 2,044,353 (about 0.171%), so the molecule-level arrays are not exactly
 equal. This run intentionally reused the legacy drift and score caches, as
 specified by `recompute_drift = false`. The report is under
 `results/decoding_test_rna_s2/RNA_s2/validation.json`.
+
+## Snakemake integration validation
+
+The Module 2 rule now launches `cellpose_upgrade` through the native Windows
+batch launcher and accepts FOV, tissue set, fitting folder, output folder, and
+gene-set overrides from Snakemake. Its declared outputs use the decoder's real
+filenames: `driftNew_{fov}--.pkl` and `decodedNew_{fov}.npz`.
+
+The end-to-end integration test used the validated MERMAKE 0.0.73 outputs in
+`results/mermake_test` for RNA_s0 and `Conv_zscan1_074`. The dry run scheduled
+exactly one decoding job with 15 DAPI files, 30 fitted-color files, the Module
+1 validation report, and the decoding TOML as inputs. The real job completed
+through Snakemake in approximately 9.6 minutes. Its 7,213,449-molecule output
+is exactly equal across every array to the direct validated RNA_s0 result. A
+second Snakemake invocation reported that all requested files were present and
+up to date, proving completed decoding is skipped.

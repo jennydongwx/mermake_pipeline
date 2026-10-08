@@ -1,0 +1,32 @@
+sample: module12_integration
+raw_root: data/raw
+results_root: results
+fitting_results_root: results/mermake_test
+codebook: C:/PANCAN/RNAMERFISHDesign/code_set0__PANCANRNA_blank.csv
+hybes:
+  - R2_MER_s0__P2_A1__P2_A2_set1
+  - R3_MER_s0__P2_A3__P2_A4_set1
+  - R4_MER_s0__P2_A5__P2_A6_set1
+  - R5_MER_s0__P2_A7__P2_A8_set1
+  - R6_MER_s0__P2_A9__P2_A10_set1
+  - R7_MER_s0__P2_A11__P2_A12_set1
+  - R8_MER_s0__P2_B1__P2_B2_set1
+  - R9_MER_s0__P2_B3__P2_B4_set1
+  - R1_MER_s0__P2_B5__P2_B6_set1
+  - R10_MER_s0__P2_B7__P2_B8_set1
+  - R11_MER_s0__P2_B9__P2_B10_set1
+  - R12_MER_s0__P2_B11__P2_B12_set1
+  - R13_MER_s0__P2_C1__P2_C2_set1
+  - R14_MER_s0__P2_C3__P2_C4_set1
+  - R15_MER_s0__P2_C5__P2_C6_set1
+fovs: [Conv_zscan1_074]
+colors: [0, 1]
+mermake_settings: config/mermake.toml
+windows_repo_root: D:/mermake_pipeline
+fov_numbers:
+  Conv_zscan1_074: 74
+reference_round: R2_MER_s0__P2_A1__P2_A2_set1
+stitch_metadata: null
+decoding_config: config/decoding.rna_s0_test.toml
+decoding_gene_set: RNA_s0
+decoding_iset: 1

@@ -1,8 +1,9 @@
 # mermake_pipeline
 
 Snakemake pipeline for one MERFISH tissue/sample per run. Module 1 fitting is
-implemented and validated with MERMAKE 0.0.73. Modules 2-8 retain their file
-contracts while their scientific implementations are developed.
+implemented and validated with MERMAKE 0.0.73. Module 2 drift and decoding is
+implemented and validated for RNA_s0, RNA_s1, and RNA_s2. Modules 3-7 retain
+their file contracts while their scientific implementations are developed.
 
 ```mermaid
 flowchart LR
@@ -54,6 +55,13 @@ one TOML per FOV, overriding its FOV/hybe ranges, output folder, output naming,
 `redo`, and drift sentinel. If an FOV name does not end in its numeric image
 index, provide the index under `fov_numbers`.
 
+Module 2 requires `decoding_config`, `decoding_gene_set`, and `decoding_iset`.
+The Snakemake rule launches Windows `cellpose_upgrade` through
+`workflow/scripts/run_decoding.cmd`. One Snakemake invocation represents one
+RNA library; the Python CLI can still process multiple `[[gene_sets]]` blocks
+in one direct batch run. Set `fitting_results_root` when decoding an existing
+Module 1 folder instead of the default `results/{sample}/fitting`.
+
 ## Module contracts
 
 All paths below are relative to `results/{sample}/`.
@@ -61,7 +69,7 @@ All paths below are relative to `results/{sample}/`.
 | Module | Job scope | Outputs |
 | --- | --- | --- |
 | 1. Fitting | One FOV, all hybes/colors | `fitting/{fov}--{hybe}--dapiFeatures.npz`, `fitting/{fov}--{hybe}--col{color}__Xhfits.npz` |
-| 2. Drift and decoding | One FOV, all hybes/colors | `drift/{fov}/drift.pkl`, `decoding/decodedNew_{fov}.npz` |
+| 2. Drift and decoding | One FOV, all hybes/colors | `decoding/{gene_set}/driftNew_{fov}--.pkl`, `decoding/{gene_set}/decodedNew_{fov}.npz` |
 | 3. Segmentation | One FOV, reference hybe | `segmentation/{fov}--{ref_round}--dapi_segm.npz` |
 | 4. Stitch segmentation | All sample FOVs | `stitching/imfsegm.npz` |
 | 5. Molecule assignment | One FOV | `assignment/{fov}.csv`, `assignment/{fov}.parquet` |
@@ -96,8 +104,8 @@ snakemake --snakefile workflow/Snakefile --configfile config/local.yaml --cores 
 Supply real paths, ordered hybes, FOVs, colors, and a codebook before a dry run.
 The checked-in example data do not exist: a default dry run should report
 missing inputs. With valid inputs a dry run should build the graph without
-executing adapters. Module 1 is runnable; downstream placeholder modules fail
-explicitly until their implementations are added.
+executing adapters. Modules 1 and 2 are runnable; downstream placeholder
+modules fail explicitly until their implementations are added.
 Do not use empty files or `--touch` to make a production run appear successful.
 
 CPU, memory, GPU resources, scheduler profiles, and per-module environments
@@ -110,7 +118,8 @@ are not estimates of the scientific workload.
   **0.0.73** in `mermake_H0`. The Windows launcher mirrors the successful
   manual invocation. Per-FOV settings use a dedicated sentinel to skip internal
   drift, and every NPZ is validated before downstream rules run.
-- Decoding: `D:/PANCAN/Beaumont4GBM_08_12_2026/fitfov.py` (future `decode.py`).
+- Decoding: staged from `D:/PANCAN/Beaumont4GBM_08_12_2026/fitfov.py`, with
+  configured orchestration under `src/mermake_pipeline/decoding_run.py`.
 - Segmentation: Cellpose **2**, using `segm_assign_fov.py` in that directory.
 - Stitching: that script and `090226_stitched_segm_set234.ipynb`.
 - Assignment: that script and `090826_decode_RNAs2.ipynb`.
