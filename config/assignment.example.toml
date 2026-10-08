@@ -1,0 +1,20 @@
+[paths]
+stitched_file = '''D:\mermake_pipeline\results\module4_integration\stitching\imfsegm.npz'''
+decoded_folder = '''D:\mermake_pipeline\results\decoding_test_rna_s0\RNA_s0'''
+output_folder = '''D:\mermake_pipeline\results\assignment_test\RNA_s0'''
+
+[run]
+fovs = ["Conv_zscan1_074"]
+set_name = "_set1"
+library_suffix = "_RNAs0"
+
+[assignment]
+score_threshold = -1.5
+minimum_cell_volume = 2000
+expansion = 9
+redo = false
+
+[execution]
+n_jobs = 1
+backend = "threading"
+verbose = 10

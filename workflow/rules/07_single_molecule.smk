@@ -1,6 +1,9 @@
 rule single_molecule:
     input:
-        molecules=expand(OUT + "/assignment/{fov}.parquet", fov=FOVS)
+        molecules=expand(
+            OUT + "/assignment/parquet/{fov}" + ASSIGNMENT_SUFFIX + ".parquet",
+            fov=FOVS,
+        )
     output:
         molecules=OUT + "/single_molecule/" + SAMPLE + ".parquet",
         chunks=directory(OUT + "/single_molecule/chunks")

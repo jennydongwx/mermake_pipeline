@@ -154,3 +154,6 @@ segmentation. See [Module 3 segmentation calibration](docs/module3-segmentation.
 
 Module 4 uses explicit segmentation inputs and supports strict optional
 position refinement. See [Module 4 stitched segmentation](docs/module4-stitching.md).
+
+Module 5 assigns decoded molecules to global cells and writes count matrices
+and molecule Parquet files. See [Module 5 molecule assignment](docs/module5-assignment.md).

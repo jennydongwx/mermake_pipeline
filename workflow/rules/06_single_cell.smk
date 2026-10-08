@@ -1,6 +1,6 @@
 rule single_cell:
     input:
-        counts=expand(OUT + "/assignment/{fov}.csv", fov=FOVS)
+        counts=expand(OUT + "/assignment/{fov}" + ASSIGNMENT_SUFFIX + ".csv", fov=FOVS)
     output:
         adata=OUT + "/single_cell/" + SAMPLE + ".h5ad"
     params:

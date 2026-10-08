@@ -18,3 +18,5 @@ decoding_iset: 1
 segmentation_config: config/segmentation.example.toml
 segmentation_calibration_fov: Conv_zscan1_074
 stitching_config: config/stitching.example.toml
+assignment_config: config/assignment.example.toml
+assignment_library_suffix: "_RNAs0"

@@ -15,6 +15,8 @@ decoding_iset: 1
 segmentation_config: config/segmentation.example.toml
 segmentation_calibration_fov: FOV001
 stitching_config: config/stitching.example.toml
+assignment_config: config/assignment.example.toml
+assignment_library_suffix: "_RNAs0"
 # Optional existing fitting folder, relative to the repository. By default,
 # Module 1 writes to results/{sample}/fitting.
 # fitting_results_root: results/mermake_test
