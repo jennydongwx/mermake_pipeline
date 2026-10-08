@@ -1,0 +1,53 @@
+[run]
+isets = [1]
+
+[decode]
+ncols = 2
+intensity_threshold = 2000
+drift_rescale = 5
+drift_threshold = 0
+min_bits = 3
+cluster_distance = 3
+score_threshold = -2
+spatial_workers = 1
+use_zarr = false
+save_xh_pruned = false
+force_decode = false
+verbose = false
+
+[execution]
+n_jobs = 1
+backend = "threading"
+joblib_verbose = 10
+recompute_medh = false
+recompute_drift = false
+
+[tissues]
+set1 = ["Conv_zscan1_074"]
+
+[[gene_sets]]
+name = "RNA_s1"
+hybe_rounds = [
+  "R16_MER_s1__P2_C7__P2_C8",
+  "R17_MER_s1__P2_C9__P2_C10",
+  "R18_MER_s1__P2_C11__P2_C12",
+  "R19_MER_s1__P2_D1__P2_D2",
+  "R20_MER_s1__P2_D3__P2_D4",
+  "R21_MER_s1__P2_D5__P2_D6",
+  "R22_MER_s1__P2_D7__P2_D8",
+  "R23_MER_s1__P2_D9__P2_D10",
+  "R24_MER_s1__P2_D11__P2_D12",
+  "R25_MER_s1__P2_E1__P2_E2",
+  "R26_MER_s1__P2_E3__P2_E4",
+  "R27_MER_s1__P2_E5__P2_E6",
+  "R28_MER_s1__P2_E7__P2_E8",
+  "R29_MER_s1__P2_E9__P2_E10",
+  "R30_MER_s1__P2_E11__P2_E12",
+]
+codebook = '''C:\PANCAN\RNAMERFISHDesign\code_set1__PANCANRNA_blank.csv'''
+fitting_folder = '''\\132.239.201.42\DragonNas1\dragonfruit2\Beaumont4GBM_08_12_2026__RMER_s1__analysis'''
+output_folder = '''D:\mermake_pipeline\results\decoding_test_rna_s1\RNA_s1'''
+helper_folder = '''D:\PANCAN\Beaumont4GBM_08_12_2026\HelperFiles'''
+medh_file = '''D:\PANCAN\Beaumont4GBM_08_12_2026\HelperFiles\medH_RNAs1.npz'''
+reference_round = "R2_MER_s0__P2_A1__P2_A2"
+reference_folder = '''U:\Beaumont4GBM_08_12_2026__RMER_analysis'''

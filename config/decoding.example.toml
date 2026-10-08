@@ -1,0 +1,61 @@
+[run]
+# Tissue acquisition sets. FOV names encode this number as Conv_zscan{iset}_*.
+isets = [1, 2]
+# Either list FOVs in [tissues] below or provide a folder template containing
+# Conv*.xml files. The template must contain {iset}.
+fov_source_template = '''V:\dragonNas4\Beaumont4GBM_08_12_2026\H1__MDM2_RNAs2__EGFR_RNAs2_set{iset}'''
+
+[decode]
+ncols = 2
+intensity_threshold = 2000
+drift_rescale = 5
+drift_threshold = 0
+min_bits = 3
+cluster_distance = 3
+score_threshold = -2
+# Per-FOV SciPy KDTree workers. Keep at 1 when using Parallel across FOVs.
+spatial_workers = 1
+use_zarr = false
+save_xh_pruned = false
+force_decode = false
+verbose = false
+
+[execution]
+n_jobs = 2
+backend = "threading"
+joblib_verbose = 10
+# First run for a gene set: true. Reuse a validated medH file: false.
+recompute_medh = true
+recompute_drift = true
+calibration_iset = 1
+calibration_fov = "Conv_zscan1_074"
+
+# Used only when run.fov_source_template is omitted.
+[tissues]
+set1 = ["Conv_zscan1_074"]
+set2 = ["Conv_zscan2_001"]
+
+[[gene_sets]]
+name = "RNA_s2"
+hybe_rounds = [
+  "R31_MER_s2__P2_F1__P2_F2",
+  "R32_MER_s2__P2_F3__P2_F4",
+  "R33_MER_s2__P2_F5__P2_F6",
+  "R34_MER_s2__P2_F7__P2_F8",
+  "R35_MER_s2__P2_F9__P2_F10",
+  "R36_MER_s2__P2_F11__P2_F12",
+  "R37_MER_s2__P2_G1__P2_G2",
+  "R38_MER_s2__P2_G3__P2_G4",
+  "R39_MER_s2__P2_G5__P2_G6",
+  "R40_MER_s2__P2_G7__P2_G8",
+]
+codebook = '''C:\PANCAN\RNAMERFISHDesign\code_set2__PANCANRNA_blank.csv'''
+fitting_folder = '''\\132.239.201.42\DragonNas1\dragonfruit2\Beaumont4GBM_08_12_2026__RMER_s2__analysis'''
+output_folder = '''\\132.239.201.42\DragonNas1\dragonfruit2\Beaumont4GBM_08_12_2026__RMER_s2__decoding'''
+helper_folder = '''D:\PANCAN\Beaumont4GBM_08_12_2026\HelperFiles'''
+medh_file = '''D:\PANCAN\Beaumont4GBM_08_12_2026\HelperFiles\medH_RNAs2.npz'''
+reference_round = "R2_MER_s0__P2_A1__P2_A2"
+reference_folder = '''U:\Beaumont4GBM_08_12_2026__RMER_analysis'''
+
+# Add RNA_s0 and RNA_s1 as additional [[gene_sets]] blocks with their own
+# hybe_rounds, codebook, fitting/output folders, and medh_file.

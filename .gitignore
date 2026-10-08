@@ -4,6 +4,7 @@
 /logs/
 /config/codebook.csv
 /config/local.yaml
+/config/decoding.local.toml
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/

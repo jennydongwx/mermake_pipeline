@@ -134,4 +134,5 @@ Before connecting implementations, confirm:
    notebook, plus metadata needed in the final AnnData object.
 
 The current decoding source and shared helper are staged under `src/`; they
-still require cleanup before module 2 is connected.
+now have typed run configuration, explicit first-run `medH` handling, and
+Joblib parallel orchestration. See [module 2 drift and decoding](docs/module2-decoding.md).

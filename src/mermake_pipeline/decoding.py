@@ -1,3 +1,9 @@
+"""Legacy scientific decoder sourced from Beaumont4GBM fitfov.py.
+
+The calculations are intentionally kept recognizable while configuration,
+cache policy, and parallel orchestration live in decoding_run.py.
+"""
+
 import numpy as np
 import os,pickle
 import matplotlib.pylab as plt
@@ -273,7 +279,7 @@ def get_iH(fld): return int(os.path.basename(fld).split('_')[0][1:])
 def get_XH(self,fov,ncols=3,th_h=0,medH_fl=None,color_fl=None):
     
     save_folder = self.save_folder
-    drift_fl = os.path.join(save_folder, f'driftNew_{fov}--.pkl')
+    drift_fl = save_folder / f'driftNew_{fov}--.pkl'
     drifts,all_flds,fov,fl_ref = pickle.load(open(drift_fl,'rb'))
     self.drifts,self.all_flds,self.fov,self.fl_ref = drifts,all_flds,fov,fl_ref
     
@@ -323,22 +329,22 @@ def finished_fitting(fov_folder,fov,htags):
         is_good.append(fl_feats.exists())
     return np.all(is_good)
 from scipy.spatial import KDTree
-def set_scoreA(dec):
+def set_scoreA(dec, workers=20):
     score_ref = dec.score_ref
     score = dec.score
     from scipy.spatial import KDTree
     scoreA = np.zeros(len(score))
     for iS in range(score.shape[-1]):
-        dist_,inds_ = KDTree(score_ref[:,[iS]]).query(score[:,[iS]],workers=20)
+        dist_,inds_ = KDTree(score_ref[:,[iS]]).query(score[:,[iS]],workers=workers)
         scoreA+=np.log((inds_+1))-np.log(len(score_ref))
     dec.scoreA = scoreA
-def get_intersV2(self,nmin_bits=3,dinstance_th=2):
+def get_intersV2(self,nmin_bits=3,dinstance_th=2,workers=20):
     """Get an initial intersection of points within <dinstance_th>"""
 
     XH = self.XH
     Xs = XH[:,:3]
     Ts = KDTree(Xs)
-    res = Ts.query_ball_point(Xs,dinstance_th,workers=20)
+    res = Ts.query_ball_point(Xs,dinstance_th,workers=workers)
     print("Calculating lengths of clusters...")
     lens = np.array(list(map(len,res)))
     Mlen = np.max(lens)
@@ -512,7 +518,9 @@ def fit(fov,
     use_zarr:bool = True,
     save:bool = True,
     force:bool=False,save_XH_pruned=True, 
-    lib_fl = None, htagref = None, htagref_folder = None):
+    lib_fl = None, htagref = None, htagref_folder = None, medH_fl = None,
+    recompute_medh=False, recompute_drift=False, drift_rescale=5, drift_threshold=0,
+    min_bits=3, cluster_distance=3, score_threshold=-2, spatial_workers=20):
     
     #fov = next(fov_folder.iterdir()).stem.split("--")[0]
     dec = dummy()
@@ -546,20 +554,22 @@ def fit(fov,
         ### compute drift for all MERFISH rounds
         drift_fl = save_folder / f'driftNew_{fov}--.pkl'
         dec.drift_fl = drift_fl
-        if not dec.drift_fl.exists():
+        if recompute_drift or not dec.drift_fl.exists():
             newdrifts = []
             for htag in htags:
-                drft = get_best_translation_pointsT(fov,htag,htagref,fov_folder,htagref_folder ,set_='',resc=5,th=0)
+                drft = get_best_translation_pointsT(
+                    fov, htag, htagref, fov_folder, htagref_folder,
+                    set_='', resc=drift_rescale, th=drift_threshold,
+                )
                 if verbose:
                     print(htag,drft)
                 newdrifts.append(drft)
             pickle.dump([newdrifts,htags,fov,htagref],open(drift_fl,'wb'))
         color_fl=color_fl_=helper_folder / 'color_correction.pkl'
         if not os.path.exists(color_fl_):
-            color_fl_ = None 
-        medH_fl=medH_fl_=helper_folder / 'medH.npz' #main creates medH
-        if not os.path.exists(medH_fl_):
-            medH_fl_ = None 
+            color_fl_ = None
+        medH_fl = _check_path(medH_fl) if medH_fl is not None else helper_folder / 'medH.npz'
+        medH_fl_ = None if recompute_medh or not medH_fl.exists() else medH_fl
         ### load in fitted data
         get_XH(dec,fov,ncols=ncols,th_h=th_h,
                        color_fl=color_fl_,
@@ -572,6 +582,7 @@ def fit(fov,
             print(ubits)
             print(np.sum(cor>0.5))
             medH=np.array([np.median(H[(cor>0.)&(bit==ubit)]) for ubit in ubits])
+            medH_fl.parent.mkdir(parents=True, exist_ok=True)
             np.savez(medH_fl,medHs=medH/np.median(medH))
             get_XH(dec,fov,ncols=ncols,th_h=th_h,
                        color_fl=color_fl_,
@@ -582,8 +593,8 @@ def fit(fov,
             lib_fl = helper_folder / r'codebook.csv'
         load_library(dec,lib_fl)
         print(dec.XH.shape)
-        get_intersV2(dec,nmin_bits=3,dinstance_th=3)### the data is dense. Maybe the th should be smaller? Did not improve
-        get_icodesV3(dec,nmin_bits=3,iH=-3)
+        get_intersV2(dec,nmin_bits=min_bits,dinstance_th=cluster_distance,workers=spatial_workers)
+        get_icodesV3(dec,nmin_bits=min_bits,iH=-3)
         get_score(dec)
 
         dec.score_ref = np.sort(dec.score,axis=0)
@@ -597,10 +608,10 @@ def fit(fov,
             else:
                 dec.score_ref = np.load(scores_ref_fl)
             
-        set_scoreA(dec)
+        set_scoreA(dec, workers=spatial_workers)
         scoreA = dec.scoreA
         
-        keep = dec.scoreA>-2
+        keep = dec.scoreA > score_threshold
 
         
         
@@ -693,7 +704,7 @@ def _check_path(path) -> pathlib.Path:
     """
     return pathlib.Path(path) if not isinstance(path, pathlib.Path) else path
 
-def main(fov,htags,fov_folder,save_folder,helper_folder,ncols=2,th_h=0,Nhybes=9,start_hybe=1,try_mode=False,verbose=False,use_zarr=True,save=True,force=False,save_XH_pruned=True, lib_fl = None, htagref = None, htagref_folder = None): #i dont see argument for chrom abb but...
+def main(fov,htags,fov_folder,save_folder,helper_folder,ncols=2,th_h=0,Nhybes=9,start_hybe=1,try_mode=False,verbose=False,use_zarr=True,save=True,force=False,save_XH_pruned=True, lib_fl = None, htagref = None, htagref_folder = None, medH_fl = None, recompute_medh=False, recompute_drift=False, drift_rescale=5, drift_threshold=0, min_bits=3, cluster_distance=3, score_threshold=-2, spatial_workers=20):
     iset = int(fov.split('_zscan')[-1].split('_')[0])#-1
     set_ = '_set'+str(iset)
     os.makedirs(save_folder,exist_ok=True)
@@ -705,14 +716,14 @@ def main(fov,htags,fov_folder,save_folder,helper_folder,ncols=2,th_h=0,Nhybes=9,
         try:
             dec = fit(fov,set_,htags,
                       fov_folder,save_folder,helper_folder,ncols=ncols,th_h=th_h,Nhybes=Nhybes, start_hybe=start_hybe,verbose=verbose,use_zarr=use_zarr,save=save,force=force,save_XH_pruned=save_XH_pruned, 
-                      lib_fl = lib_fl, htagref = htagref, htagref_folder = htagref_folder)
+                      lib_fl = lib_fl, htagref = htagref, htagref_folder = htagref_folder, medH_fl = medH_fl, recompute_medh=recompute_medh, recompute_drift=recompute_drift, drift_rescale=drift_rescale, drift_threshold=drift_threshold, min_bits=min_bits, cluster_distance=cluster_distance, score_threshold=score_threshold, spatial_workers=spatial_workers)
         except:
             print("Failed:",fov)
             dec = None
     else:
         dec = fit(fov,set_,htags,
                   fov_folder,save_folder,helper_folder,ncols=ncols,th_h=th_h,Nhybes=Nhybes, start_hybe=start_hybe,verbose=verbose,use_zarr=use_zarr,save=save,force=force,save_XH_pruned=save_XH_pruned, 
-                  lib_fl = lib_fl, htagref = htagref, htagref_folder = htagref_folder)
+                  lib_fl = lib_fl, htagref = htagref, htagref_folder = htagref_folder, medH_fl = medH_fl, recompute_medh=recompute_medh, recompute_drift=recompute_drift, drift_rescale=drift_rescale, drift_threshold=drift_threshold, min_bits=min_bits, cluster_distance=cluster_distance, score_threshold=score_threshold, spatial_workers=spatial_workers)
     return dec
 import sys
 if __name__ == "__main__":

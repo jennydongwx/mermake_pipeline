@@ -10,4 +10,4 @@ dependencies:
   - pip:
       - snakemake>=8,<10
 # Workflow orchestration only. Module-specific environments are deferred until
-# CUDA, MERMAKE 0.0.72, and Cellpose 2 requirements are confirmed.
+# CUDA, MERMAKE 0.0.73, and Cellpose 2 requirements are confirmed.
