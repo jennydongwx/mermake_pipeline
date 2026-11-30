@@ -1,5 +1,7 @@
 /.snakemake/
-/data/
+# Local raw data stays out of git; shared codebooks are tracked.
+/data/*
+!/data/codebooks/
 /results/
 /logs/
 /config/codebook.csv
