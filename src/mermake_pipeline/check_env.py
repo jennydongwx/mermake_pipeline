@@ -77,6 +77,18 @@ def read_lock(path: Path) -> Dict[str, str]:
     return pins
 
 
+def version_matches(installed: str, pinned: str) -> bool:
+    """Compare like pip's ``==``: a pin without a ``+local`` suffix matches any build of that release.
+
+    PyTorch's index serves e.g. ``torchvision 0.15.2+cu118`` for a ``==0.15.2`` pin.
+    """
+    if installed == pinned:
+        return True
+    if "+" in pinned:
+        return False
+    return installed.split("+", 1)[0] == pinned
+
+
 def installed_versions() -> Dict[str, str]:
     from importlib import metadata
 
@@ -112,7 +124,12 @@ def check_versions(report: Report, groups: List[str]) -> None:
         missing = sorted(name for name in pins if name not in installed)
         different = sorted(
             (name, pins[name], installed[name]) for name in pins
+            if name in installed and not version_matches(installed[name], pins[name])
+        )
+        variants = sorted(
+            (name, installed[name]) for name in pins
             if name in installed and installed[name] != pins[name]
+            and version_matches(installed[name], pins[name])
         )
         for name in missing:
             report.fail(f"{name}=={pins[name]} is not installed")
@@ -120,6 +137,8 @@ def check_versions(report: Report, groups: List[str]) -> None:
             report.fail(f"{name}: installed {have}, lock file pins {wanted}")
         if not missing and not different:
             report.ok(f"all {len(pins)} pinned packages match")
+            for name, have in variants:
+                print(f"        ({name} {have} is a build of the pinned release, as pip allows)")
 
 
 def check_imports(report: Report) -> None:
