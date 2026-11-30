@@ -1,6 +1,7 @@
 """FOV selection for Module 3 `segment` (TOML [run] isets/fovs and CLI overrides)."""
 import contextlib
 import importlib
+import importlib.util
 import io
 import sys
 import types
@@ -11,11 +12,26 @@ from unittest.mock import patch
 
 try:
     importlib.import_module("mermake_pipeline.segmentation_run")
-except ModuleNotFoundError:  # no torch/cv2 here: stub the image helpers selection never calls
-    helpers = types.ModuleType("mermake_pipeline.helpers.ioMicroS6A")
-    helpers.read_im = helpers.full_deconv = lambda *a, **k: None
-    sys.modules["mermake_pipeline.helpers.ioMicroS6A"] = helpers
-    sys.modules.setdefault("cv2", types.ModuleType("cv2"))
+except ImportError:
+    # Without torch/cv2 (CI, non-pipeline envs): import against stand-ins for the
+    # image helpers that FOV selection never calls, then remove them so they
+    # cannot leak into other test modules.
+    _stubs = {"mermake_pipeline.helpers.ioMicroS6A": types.ModuleType("ioMicroS6A_stub")}
+    _stubs["mermake_pipeline.helpers.ioMicroS6A"].read_im = lambda *a, **k: None
+    _stubs["mermake_pipeline.helpers.ioMicroS6A"].full_deconv = lambda *a, **k: None
+    if importlib.util.find_spec("cv2") is None:
+        _stubs["cv2"] = types.ModuleType("cv2")
+    _saved = {name: sys.modules.get(name) for name in _stubs}
+    sys.modules.update(_stubs)
+    try:
+        importlib.import_module("mermake_pipeline.segmentation_run")
+        importlib.import_module("mermake_pipeline.segmentation_cli")
+    finally:
+        for name, module in _saved.items():
+            if module is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = module
 
 from mermake_pipeline import segmentation_cli
 from mermake_pipeline.segmentation_run import load_segmentation_config, parse_fov_spec, select_fovs
