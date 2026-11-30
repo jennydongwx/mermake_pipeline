@@ -10,9 +10,11 @@ from .segmentation_run import (
     review_in_napari,
     run_segmentation,
     run_segmentations,
+    select_fovs,
     with_overrides,
     write_approval,
 )
+from .spatial_helpers import fov_set_number
 
 
 def main() -> int:
@@ -22,7 +24,21 @@ def main() -> int:
     parser.add_argument(
         "--fov",
         action="append",
-        help="FOV to segment; repeat this option to reuse one Cellpose model",
+        help="FOV to segment by full name; repeat for several. Without --fov, "
+             "segment runs the FOVs selected in the TOML [run] section (default: all)",
+    )
+    parser.add_argument(
+        "--iset", type=int, nargs="+",
+        help="Tissue set(s) to segment, e.g. --iset 1 2 (overrides run.isets)",
+    )
+    parser.add_argument(
+        "--fovs",
+        help='FOVs to segment in each set: "all", or ranges/numbers like "64:120,130" '
+             "(overrides run.fovs)",
+    )
+    parser.add_argument(
+        "--list", action="store_true",
+        help="Print the FOVs that segment would run, then exit",
     )
     parser.add_argument("--segmentation-folder", type=Path)
     parser.add_argument("--approval-file", type=Path)
@@ -42,11 +58,24 @@ def main() -> int:
         return 0
 
     if args.command == "segment":
-        if not args.fov:
-            parser.error("--fov is required for the segment command")
+        if args.fov and (args.iset or args.fovs):
+            parser.error("use either --fov names or --iset/--fovs, not both")
+        if args.fov:
+            fovs = list(args.fov)
+        else:
+            fovs = select_fovs(config, isets=args.iset, fovs=args.fovs)
+        per_set: dict = {}
+        for fov in fovs:
+            per_set[fov_set_number(fov)] = per_set.get(fov_set_number(fov), 0) + 1
+        print(f"FOVs selected: {len(fovs)} ("
+              + ", ".join(f"set{iset}: {n}" for iset, n in sorted(per_set.items())) + ")")
+        if args.list:
+            for fov in fovs:
+                print(fov)
+            return 0
         if not calibration_is_current(config, respect_force=False):
             parser.error("segmentation calibration is missing, stale, or forced")
-        outputs = run_segmentations(config, args.fov, redo=args.force)
+        outputs = run_segmentations(config, fovs, redo=args.force)
         for output in outputs:
             print(output)
         return 0
