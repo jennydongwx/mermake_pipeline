@@ -201,7 +201,7 @@ reference_folder = '{(root / "fits").as_posix()}'
     def test_step5_assignment_reads_smfish_output_and_score_cutoff_is_in_medh_units(self):
         try:
             assignment = importlib.import_module("mermake_pipeline.assignment")
-        except ModuleNotFoundError:   # heavy helper deps (torch, dask, cv2) absent: stub the one function used
+        except ImportError:   # heavy helper deps (torch, dask, cv2) absent: stub the one function used
             stub = types.ModuleType("mermake_pipeline.helpers.ioMicroS6A")
             stub.expand_segmentation = lambda image, _: image
             sys.modules["mermake_pipeline.helpers.ioMicroS6A"] = stub
