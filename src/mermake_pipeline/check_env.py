@@ -37,6 +37,10 @@ PIPELINE_MODULES = [
     "mermake_pipeline.single_cell",
     "cellpose.models",
     "napari",
+    # imported inside helper functions (deconvolution, clustering), so list them explicitly
+    "sdeconv.deconv",
+    "sklearn",
+    "scanpy",
 ]
 
 
