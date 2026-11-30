@@ -1,0 +1,2 @@
+# Codebooks are kept byte-for-byte as delivered (some use CRLF line endings).
+/data/codebooks/*.csv -text

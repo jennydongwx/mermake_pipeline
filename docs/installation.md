@@ -13,8 +13,8 @@ its exact installed version in two lock files:
 | File | Contents |
 | --- | --- |
 | `environments/pipeline-windows.yaml` | The environment `mermake-pipeline`: Python, pip, and the two lock files below |
-| `environments/requirements-pipeline.lock.txt` | 139 packages: what steps 2–6 import and everything those depend on, including `torch 2.0.1+cu118`, `cellpose 2.2` and `napari 0.4.16` |
-| `environments/requirements-notebook.lock.txt` | 65 more for the notebooks: JupyterLab, ipykernel, scanpy, seaborn, leidenalg/igraph, psutil |
+| `environments/requirements-pipeline.lock.txt` | 151 packages: what steps 2–6 import and everything those depend on, including `torch 2.0.1+cu118`, `cellpose 2.2`, `sdeconv 1.0.1` and `napari 0.4.16` |
+| `environments/requirements-notebook.lock.txt` | 55 more for the notebooks: JupyterLab, ipykernel, leidenalg/igraph, psutil |
 
 ## Requirements for each PC
 
@@ -83,11 +83,14 @@ setx MERMAKE_ENV "mermake-pipeline"
 
 ## How the lock files were made, and where they differ
 
-`tools\export_env_lock.py` starts from the packages that steps 2–6 and the
-notebooks import. It follows each installed package's declared dependencies
-and pins everything it reaches at the installed version. Of the 273 packages
-in `cellpose_upgrade`, 69 aren't needed and are left out, for example
-omnipose, the Google Cloud libraries, pyensembl, PyQt6 and pylint. All pinned
+`tools\export_env_lock.py` parses every Python file in `src/` and collects
+every third-party import, including imports inside functions. It adds a
+few packages that are loaded indirectly (pyarrow for parquet files, PyQt5
+for napari, h5py for `.h5ad`) and the notebook packages. It then follows
+each installed package's declared dependencies and pins everything it
+reaches at the installed version. Of the 273 packages in `cellpose_upgrade`,
+67 aren't needed and are left out, for example omnipose, the Google Cloud
+libraries, pyensembl, PyQt6 and pylint. All pinned
 versions are consistent with each other's requirements.
 
 The new environment is identical to `cellpose_upgrade` for every pinned package, with these exceptions:
