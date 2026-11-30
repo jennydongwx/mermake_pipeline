@@ -16,6 +16,17 @@ force = false
 
 [run]
 update_existing_shape = true
+# FOVs that `segment` runs when no --fov is given (calibration is separate).
+# isets: tissue sets to segment; default is the calibration FOV's set.
+# isets = [1, 2]
+# fovs: "all" (default) = every Conv_zscan{set}_*.xml in that set's
+# reference-round folder. Or MERMAKE-style inclusive ranges and FOV numbers
+# (the number in the file name, 064 -> 64), applied to every set in isets:
+#   fovs = "64:120"            fovs = "10:40,55,60:62"
+#   fovs = [64, 65, "Conv_zscan1_070"]
+# Or one selection per set (isets then defaults to the sets listed):
+#   fovs = { set1 = "all", set2 = "10:40" }
+fovs = "all"
 
 [deconvolution]
 flat_blur_size = 20
