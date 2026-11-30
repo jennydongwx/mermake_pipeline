@@ -9,6 +9,12 @@ fovs: [FOV001, FOV002]
 colors: [0, 1, 2]
 mermake_settings: config/mermake.toml
 windows_repo_root: D:/mermake_pipeline
+# Module 2 mode: "merfish" (combinatorial decoding, decoding_config is a
+# decoding TOML) or "smfish" (one gene per bit, decoding_config is an smFISH
+# TOML such as config/smfish.example.toml). Both write the same outputs.
+decoding_mode: merfish
+# smFISH only: FOVs pooled to calibrate the shared medH (default: first FOV).
+# smfish_calibration_fovs: [FOV001]
 decoding_config: config/decoding.example.toml
 decoding_gene_set: RNA_s2
 decoding_iset: 1

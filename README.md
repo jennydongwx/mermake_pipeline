@@ -8,7 +8,7 @@ their file contracts while their scientific implementations are developed.
 ```mermaid
 flowchart LR
     Raw[Raw Zarr images] --> F[1. Fitting]
-    F --> D[2. Drift + decoding]
+    F --> D[2. Drift + decoding or smFISH calling]
     Codebook[Codebook] --> D
     Raw --> S[3. Segmentation]
     S --> T[4. Stitch segmentation]
@@ -74,7 +74,12 @@ one TOML per FOV, overriding its FOV/hybe ranges, output folder, output naming,
 `redo`, and drift sentinel. If an FOV name does not end in its numeric image
 index, provide the index under `fov_numbers`.
 
-Module 2 requires `decoding_config`, `decoding_gene_set`, and `decoding_iset`.
+Module 2 requires `decoding_config`, `decoding_gene_set`, and `decoding_iset`. Set `decoding_mode: smfish` for libraries
+with one gene per (round, color) channel: spots are called per channel and
+scored as `log2(h / medH)` instead of being decoded, using a codebook with a
+single 1 per gene. Outputs are identical in name and format, so Modules 3-7 are
+unchanged; the brightness cutoff is Module 5's `score_threshold`. See
+[Module 2 smFISH mode](docs/module2-smfish.md).
 The Snakemake rule launches Windows `cellpose_upgrade` through
 `workflow/scripts/run_decoding.cmd`. One Snakemake invocation represents one
 RNA library; the Python CLI can still process multiple `[[gene_sets]]` blocks
@@ -88,7 +93,7 @@ All paths below are relative to `results/{sample}/`.
 | Module | Job scope | Outputs |
 | --- | --- | --- |
 | 1. Fitting | One FOV, all hybes/colors | `fitting/{fov}--{hybe}--dapiFeatures.npz`, `fitting/{fov}--{hybe}--col{color}__Xhfits.npz` |
-| 2. Drift and decoding | One FOV, all hybes/colors | `decoding/{gene_set}/driftNew_{fov}--.pkl`, `decoding/{gene_set}/decodedNew_{fov}.npz` |
+| 2. Drift and decoding (MERFISH or smFISH mode) | One FOV, all hybes/colors | `decoding/{gene_set}/driftNew_{fov}--.pkl`, `decoding/{gene_set}/decodedNew_{fov}.npz` |
 | 3. Segmentation | All FOVs in one persistent process, reference hybe | `segmentation/{fov}--{ref_round}--dapi_segm.npz` |
 | 4. Stitch segmentation | All sample FOVs | `stitching/imfsegm.npz` |
 | 5. Molecule assignment | One FOV | `assignment/{fov}.csv`, `assignment/{fov}.parquet` |

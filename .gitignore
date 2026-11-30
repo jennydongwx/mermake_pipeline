@@ -8,6 +8,7 @@
 /config/segmentation.local.toml
 /config/stitching.local.toml
 /config/assignment.local.toml
+/config/smfish.local.toml
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/

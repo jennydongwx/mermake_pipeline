@@ -1,0 +1,6 @@
+name,id,bit0,bit1,bit2,bit3,bit4,bit5
+EGFR,R1_col0,1,0,0,0,0,0
+MYC,R1_col1,0,1,0,0,0,0
+GAPDH,R1_col2,0,0,1,0,0,0
+SOX2,R2_col0,0,0,0,1,0,0
+GFAP,R2_col1,0,0,0,0,1,0

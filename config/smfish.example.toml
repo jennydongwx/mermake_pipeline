@@ -1,0 +1,47 @@
+# Module 2 in smFISH mode: one gene per (round, color) bit; no MERFISH decoding.
+# Output files match MERFISH decoding (driftNew_{fov}--.pkl, decodedNew_{fov}.npz),
+# so segmentation, stitching, assignment and single-cell steps are unchanged.
+# Each molecule gets scoreA = log2(h / medH[bit]); choose the cutoff in Module 5
+# (assignment score_threshold), e.g. -1 keeps spots >= half the bit's median brightness.
+
+[run]
+isets = [1]
+# Either list FOVs under [tissues] or give a folder template with Conv*.xml (must contain {iset}).
+# fov_source_template = '''F:\MyExperiment\H1_smFISH_set{iset}'''
+
+[tissues]
+set1 = ["Conv_zscan1_064", "Conv_zscan1_065"]
+
+[smfish]
+ncols = 3                 # colors per round (bits = rounds x ncols)
+intensity_threshold = 0   # raw brightness prefilter (same units as MERFISH th_h)
+min_correlation = 0       # drop fits with PSF correlation <= this
+min_score = -2            # storage floor on log2(h / medH); analysis cutoff is in Module 5
+drift_rescale = 5
+drift_threshold = 0
+force = false             # recall FOVs that already have decodedNew_{fov}.npz
+
+[execution]
+n_jobs = 2
+backend = "threading"
+joblib_verbose = 10
+# First run of a gene set: true (calibrates medH on calibration_fovs). Later runs: false.
+recompute_medh = true
+recompute_drift = false
+calibration_iset = 1
+calibration_fovs = ["Conv_zscan1_064"]   # pool several FOVs for a more stable medH
+medh_min_correlation = 0                 # MERFISH decoder rule: spots with correlation > 0
+
+[[gene_sets]]
+name = "smFISH"
+# Rounds in acquisition order; _set{iset} is appended automatically.
+hybe_rounds = ["H1_smFISH", "H2_smFISH"]
+# One row per gene with exactly one 1 (see config/smfish_codebook.example.csv).
+codebook = '''config\smfish_codebook.example.csv'''
+fitting_folder = '''D:\MyExperiment\smFISH_fitting'''
+output_folder = '''D:\MyExperiment\smFISH_decoding'''
+medh_file = '''D:\MyExperiment\smFISH_decoding\medH_smFISH.npz'''
+# Must be the segmentation reference round so molecules share its coordinate frame.
+reference_round = "R1_MER_s0__P3_A1__P3_A2__P3_A3"
+reference_folder = '''D:\MyExperiment\PANCANRNA_fitting'''
+# color_correction_file = '''D:\MyExperiment\HelperFiles\color_correction.pkl'''

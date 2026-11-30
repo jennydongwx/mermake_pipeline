@@ -1,7 +1,7 @@
 # Installation on Windows (steps 2–6)
 
 This sets up the Python environment for pipeline steps 2–6, which are drift
-and decoding, segmentation, stitching, molecule assignment
+and decoding (or smFISH calling), segmentation, stitching, molecule assignment
 and single cell, plus the analysis notebooks. Step 1 (MERMAKE fitting) runs in
 its own environment and is not covered here.
 

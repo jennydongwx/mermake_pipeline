@@ -1,4 +1,4 @@
-# Windows environment for mermake_pipeline steps 2-6 (decoding,
+# Windows environment for mermake_pipeline steps 2-6 (decoding/smFISH calling,
 # segmentation, stitching, assignment, single cell) and the analysis notebooks.
 # Same package versions as the validated `cellpose_upgrade` environment: Python
 # from conda-forge, every other package pinned exactly in the lock files below.

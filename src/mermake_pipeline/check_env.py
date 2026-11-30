@@ -31,6 +31,7 @@ PIPELINE_MODULES = [
     "mermake_pipeline.helpers.ioMicroS6A",
     "mermake_pipeline.decoding",
     "mermake_pipeline.decoding_run",
+    "mermake_pipeline.smfish_run",
     "mermake_pipeline.segmentation_run",
     "mermake_pipeline.stitching_run",
     "mermake_pipeline.assignment_run",
