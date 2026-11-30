@@ -1,0 +1,23 @@
+# Windows environment for mermake_pipeline steps 2-6 (decoding,
+# segmentation, stitching, assignment, single cell) and the analysis notebooks.
+# Same package versions as the validated `cellpose_upgrade` environment: Python
+# from conda-forge, every other package pinned exactly in the lock files below.
+# Step 1 (MERMAKE fitting) uses its own environment and is not covered here.
+#
+#   conda env create -f environments\pipeline-windows.yaml
+#   conda activate mermake-pipeline
+#   python -m mermake_pipeline.check_env
+#
+# See docs/installation.md.
+name: mermake-pipeline
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.8.19
+  - pip=24.0
+  - setuptools=69.5.1
+  - wheel=0.43.0
+  - pip:
+      - -r requirements-pipeline.lock.txt
+      - -r requirements-notebook.lock.txt

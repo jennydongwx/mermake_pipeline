@@ -1,3 +1,4 @@
+# SUPERSEDED by environments/pipeline-windows.yaml (complete pins); kept for reference.
 # Native Windows notebook baseline, derived from installed cellpose_upgrade.
 # Direct dependencies pinned; not a complete solved/transitive lockfile.
 # NPZ decoding + raw-image inspection. Zarr 3 output is intentionally excluded.

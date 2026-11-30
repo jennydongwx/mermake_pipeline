@@ -18,6 +18,25 @@ flowchart LR
     A --> M[7. Single molecule processing]
 ```
 
+## Installation (Windows, steps 2-6)
+
+Steps 2-6 and the analysis notebooks run in one conda environment whose
+package versions are pinned to the validated `cellpose_upgrade` environment:
+
+```bat
+conda env create -f environments\pipeline-windows.yaml
+conda activate mermake-pipeline
+set PYTHONPATH=%CD%\src
+python -m mermake_pipeline.check_env --run-tests
+```
+
+`check_env` confirms package versions, imports, and that PyTorch can use this
+PC's GPU. The `run_*.cmd` launchers find conda and the environment
+automatically (override with `MERMAKE_CONDA_ROOT` / `MERMAKE_ENV`). Step 1
+(MERMAKE fitting) uses its own environment. See
+[Installation](docs/installation.md) for GPU requirements, how the lock files
+are generated, and how to update them.
+
 ## Layout and configuration
 
 `workflow/Snakefile` loads seven module rule files in `workflow/rules/`. Matching

@@ -16,3 +16,4 @@ __pycache__/
 /tests/interop/test_mermake.toml
 /tests/interop/test_mermake_set1.toml
 /tests/interop/mermake_manifest.json
+/mermake-pipeline*.zip
