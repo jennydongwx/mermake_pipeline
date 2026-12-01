@@ -1,8 +1,15 @@
 [run]
 # Tissue acquisition sets. FOV names encode this number as Conv_zscan{iset}_*.
 isets = [1, 2]
-# Either list FOVs in [tissues] below or provide a folder template containing
-# Conv*.xml files. The template must contain {iset}.
+# Which FOVs to decode, one of (only one):
+#  - fovs: selection applied to the FOVs with fits in each gene set's
+#    fitting_folder: "all", inclusive ranges/numbers such as "47:48,96"
+#    (FOV numbers from the file names), a list, or one selection per set:
+#    fovs = { set1 = "47:48", set2 = "all" }.
+#    If none of the three options is given, fovs = "all".
+#  - fov_source_template: folder with Conv*.xml files; must contain {iset}.
+#  - [tissues]: explicit FOV names per set (see below).
+# fovs = "all"
 fov_source_template = '''V:\dragonNas4\Beaumont4GBM_08_12_2026\H1__MDM2_RNAs2__EGFR_RNAs2_set{iset}'''
 
 [decode]
@@ -30,7 +37,7 @@ recompute_drift = true
 calibration_iset = 1
 calibration_fov = "Conv_zscan1_074"
 
-# Used only when run.fov_source_template is omitted.
+# Explicit FOV names; used only when run.fovs and run.fov_source_template are omitted.
 [tissues]
 set1 = ["Conv_zscan1_074"]
 set2 = ["Conv_zscan2_001"]
@@ -58,4 +65,24 @@ reference_round = "R2_MER_s0__P2_A1__P2_A2"
 reference_folder = '''U:\Beaumont4GBM_08_12_2026__RMER_analysis'''
 
 # Add RNA_s0 and RNA_s1 as additional [[gene_sets]] blocks with their own
-# hybe_rounds, codebook, fitting/output folders, and medh_file.
+# hybe_rounds, codebook, fitting/output folders, and medh_file. Libraries that
+# share a reference round give it as reference_round/reference_folder, so all
+# their molecules land in the same coordinate frame as the segmentation.
+#
+# hybe_rounds can also be a pattern: the matching rounds are found in
+# fitting_folder (from *--<round>_set<N>--dapiFeatures.npz) and sorted by round
+# number, e.g. "R*_s0__*" for every RNA_s0 round or "B*_MER" for B1..B9.
+# Any [decode] setting can be overridden for one gene set, e.g. a library with
+# a different spot brightness:
+#
+# [[gene_sets]]
+# name = "BRBB"
+# hybe_rounds = "B*_MER"
+# intensity_threshold = 3600
+# codebook = '''data\codebooks\codebook_BRBB_500Markergn_NewAdaptors.csv'''
+# fitting_folder = '''F:\MyExperiment\BRBB_fitting'''
+# output_folder = '''D:\MyExperiment\BRBB_decoding'''
+# helper_folder = '''D:\MyExperiment\HelperFiles'''
+# medh_file = '''D:\MyExperiment\HelperFiles\medH_BRBB.npz'''
+# reference_round = "R1_MER_s0__P3_A1__P3_A2__P3_A3"
+# reference_folder = '''F:\MyExperiment\PANCANRNA_fitting'''

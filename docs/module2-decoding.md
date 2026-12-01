@@ -16,12 +16,14 @@ SciPy 1.9.1, PyTorch 2.0.1+cu118, Matplotlib 3.7.0, tqdm 4.64.1, and Zarr
 Copy `config/decoding.example.toml` to an ignored run-specific file. The
 configuration has four distinct sections:
 
-- `[run]` identifies tissue acquisition sets and either an XML discovery
-  folder template or explicit FOV lists under `[tissues]`.
+- `[run]` identifies tissue acquisition sets and which FOVs to decode: a
+  `fovs` selection (default `"all"`), an XML discovery folder template, or
+  explicit FOV lists under `[tissues]`.
 - Each `[[gene_sets]]` block describes one RNA panel such as RNA_s0, RNA_s1,
   or RNA_s2. It owns its hybe rounds, codebook, fitting and output folders,
   reference round, reference folder, and `medH` file.
-- `[decode]` contains scientific and output parameters shared by FOVs.
+- `[decode]` contains scientific and output parameters shared by FOVs; a
+  gene set can override any of them.
 - `[execution]` controls cache creation, forced reruns, and Joblib concurrency.
 
 Validate a configuration without accessing fitted images:
@@ -33,6 +35,55 @@ python -m mermake_pipeline.decoding_cli config\decoding.local.toml --check-confi
 ```
 
 Remove `--check-config` to execute the configured run.
+
+## Several libraries, round discovery and FOV selection
+
+A run can decode several libraries (gene sets) that share one reference round,
+as the PANCANRNA (RNAs0/1/2) and BRBB notebooks do. Give each library its own
+`[[gene_sets]]` block with the same `reference_round` and a `reference_folder`
+that holds that round's DAPI fits (it can differ from the library's own
+`fitting_folder`, e.g. BRBB fits in `BRBB_fitting`, reference R1 in
+`PANCANRNA_fitting`). Each library keeps its own codebook, `medH` file and
+output folder.
+
+**Rounds.** `hybe_rounds` is either an explicit list, or a pattern matched
+against the rounds that have DAPI fits in the library's `fitting_folder`
+(names without `_setN`), sorted by round number:
+
+| Pattern | Picks |
+| --- | --- |
+| `"R*_s0__*"` | every RNA_s0 round (R1, R2, ... R10 in numeric order) |
+| `"R*_s2__*"` | every RNA_s2 round |
+| `"B*_MER"` | B1_MER ... B9_MER |
+
+All tissue sets must have the same rounds; otherwise the run stops and lists them.
+
+**Per-library settings.** Any `[decode]` setting can be repeated inside a
+`[[gene_sets]]` block to override it for that library, e.g.
+`intensity_threshold = 4000` for PANCANRNA and `3600` for BRBB.
+
+**Codebook bits.** Fitted spots in channels the codebook does not define
+(bit >= the codebook's bit count) are dropped before decoding, with a message
+giving the count. This happens when a library uses fewer bits than
+rounds × colors, as PANCANRNA RNAs2 does (20 bits).
+
+**FOVs.** `run.fovs` selects FOVs among those with fits in each library's
+`fitting_folder`, in the same format as segmentation: `"all"`, inclusive
+ranges and numbers (`"47:48,96"`, FOV numbers from the file names), a list,
+or one selection per set (`{ set1 = "47:48", set2 = "all" }`). It is the
+default when neither `run.fov_source_template` nor `[tissues]` is given; those
+two options still work as before.
+
+Preview what a run will do, without decoding:
+
+```powershell
+python -m mermake_pipeline.decoding_cli config\decoding.local.toml --list
+python -m mermake_pipeline.decoding_cli config\decoding.local.toml --iset 1 --fovs "47:48,96" --list
+```
+
+`--list` prints each library's rounds, intensity threshold, reference round and
+FOVs. `--iset` and `--fovs` override `run.isets`/`run.fovs` for one run;
+`--fov NAME --iset N` still decodes a single FOV, as Snakemake does.
 
 ## First run and `medH`
 

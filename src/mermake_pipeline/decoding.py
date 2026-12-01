@@ -329,6 +329,17 @@ def finished_fitting(fov_folder,fov,htags):
         is_good.append(fl_feats.exists())
     return np.all(is_good)
 from scipy.spatial import KDTree
+def drop_bits_outside_codebook(XH, nbits, verbose=False):
+    """Keep spots whose bit (last XH column) exists in the codebook (bit < nbits)."""
+    keep = XH[:, -1] < nbits
+    if verbose or not keep.all():
+        extra = np.unique(XH[~keep, -1]).astype(int)
+        if len(extra):
+            print(f"Dropping {int((~keep).sum())} spots from bits {[int(b) for b in extra]} "
+                  f"not in the {nbits}-bit codebook")
+    return XH[keep]
+
+
 def set_scoreA(dec, workers=20):
     score_ref = dec.score_ref
     score = dec.score
@@ -592,6 +603,10 @@ def fit(fov,
         if lib_fl is None:
             lib_fl = helper_folder / r'codebook.csv'
         load_library(dec,lib_fl)
+        #### make sure the bit number matches (fitfov.py, 2026-11-13): drop spots in
+        #### channels the codebook does not define, e.g. a library using fewer
+        #### bits than rounds x colors (PANCANRNA RNAs2: 20 bits)
+        dec.XH = drop_bits_outside_codebook(dec.XH, dec.nbits, verbose=verbose)
         print(dec.XH.shape)
         get_intersV2(dec,nmin_bits=min_bits,dinstance_th=cluster_distance,workers=spatial_workers)
         get_icodesV3(dec,nmin_bits=min_bits,iH=-3)
