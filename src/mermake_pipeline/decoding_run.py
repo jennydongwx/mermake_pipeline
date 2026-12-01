@@ -5,16 +5,21 @@ module owns run configuration, cache policy, FOV discovery, and concurrency.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
+import fnmatch
 import gc
 from pathlib import Path
 import glob
-from typing import Iterable
+import re
+from typing import Any, Iterable, Optional
 
 try:
     import tomllib
 except ModuleNotFoundError:  # Python 3.8-3.10
     import tomli as tomllib
+
+from .spatial_helpers import choose_fovs, fitted_fovs, parse_fov_spec, resolve_set_specs
+
 
 @dataclass(frozen=True)
 class DecodeParameters:
@@ -54,8 +59,15 @@ class GeneSetConfig:
     medh_file: Path
     reference_round: str
     reference_folder: Path
+    # hybe_rounds = "R*_s0__*" in the TOML: rounds are found in fitting_folder
+    # at run time (see resolve_hybe_rounds) instead of being listed.
+    hybe_pattern: Optional[str] = None
+    # [decode] settings with this gene set's overrides applied.
+    decode: Optional[DecodeParameters] = None
 
     def hybes_for_tissue(self, iset: int) -> tuple[str, ...]:
+        if self.hybe_pattern and not self.hybe_rounds:
+            raise RuntimeError(f"{self.name}: hybe rounds not resolved; call resolve_hybe_rounds")
         return tuple(f"{hybe}_set{iset}" for hybe in self.hybe_rounds)
 
     def reference_for_tissue(self, iset: int) -> str:
@@ -77,6 +89,9 @@ class DecodeRunConfig:
     fov_source_template: str | None
     decode: DecodeParameters
     execution: ExecutionParameters
+    # run.fovs selection ("all", "47:48,96", list, or {setN = ...}); when set,
+    # each gene set's FOVs are those with fits in its fitting_folder.
+    fovs: Any = None
 
 
 def _path(value: str) -> Path:
@@ -100,13 +115,27 @@ def load_run_config(path: str | Path) -> DecodeRunConfig:
     run = raw.get("run", {})
     scientific = raw.get("decode", {})
     execution = raw.get("execution", {})
-    isets = tuple(int(value) for value in run["isets"])
+    fov_spec = run.get("fovs")
+    if "isets" in run:
+        isets = tuple(int(value) for value in run["isets"])
+    elif isinstance(fov_spec, dict):
+        isets = tuple(sorted(int(str(key)[3:]) for key in fov_spec))
+    else:
+        raise ValueError("run.isets is required (or give run.fovs as a {setN = ...} table)")
     if not isets or len(isets) != len(set(isets)):
         raise ValueError("run.isets must contain unique tissue-set numbers")
 
     fov_source_template = run.get("fov_source_template")
-    if fov_source_template:
+    if fov_spec is not None and (fov_source_template or "tissues" in raw):
+        raise ValueError("use run.fovs, run.fov_source_template or [tissues], not several")
+    if fov_spec is None and not fov_source_template and "tissues" not in raw:
+        fov_spec = "all"  # default: every FOV with fits, per gene set
+    if fov_spec is not None or fov_source_template:
         fovs = {}
+        if fov_spec is not None:
+            for value in (fov_spec.values() if isinstance(fov_spec, dict) else [fov_spec]):
+                parse_fov_spec(value)
+            resolve_set_specs(fov_spec, configured_isets=isets)
     else:
         tissue_table = raw.get("tissues", {})
         fovs = {iset: tuple(tissue_table.get(f"set{iset}", ())) for iset in isets}
@@ -114,11 +143,21 @@ def load_run_config(path: str | Path) -> DecodeRunConfig:
         if missing:
             raise ValueError(f"No FOVs configured for tissue sets: {missing}")
 
+    decode_params = DecodeParameters(**scientific)
+    decode_keys = {f.name for f in fields(DecodeParameters)}
+    gene_set_keys = {"name", "hybe_rounds", "codebook", "fitting_folder", "output_folder",
+                     "helper_folder", "medh_file", "reference_round", "reference_folder"}
     gene_sets = []
     for item in raw.get("gene_sets", []):
+        unknown = set(item) - gene_set_keys - decode_keys
+        if unknown:
+            raise ValueError(f"gene set {item.get('name')!r}: unknown keys {sorted(unknown)}")
+        rounds = item["hybe_rounds"]
+        pattern = rounds if isinstance(rounds, str) else None
+        overrides = {key: value for key, value in item.items() if key in decode_keys}
         gene_sets.append(GeneSetConfig(
             name=item["name"],
-            hybe_rounds=tuple(item["hybe_rounds"]),
+            hybe_rounds=() if pattern else tuple(rounds),
             codebook=_path(item["codebook"]),
             fitting_folder=_path(item["fitting_folder"]),
             output_folder=_path(item["output_folder"]),
@@ -126,24 +165,90 @@ def load_run_config(path: str | Path) -> DecodeRunConfig:
             medh_file=_path(item["medh_file"]),
             reference_round=item["reference_round"],
             reference_folder=_path(item["reference_folder"]),
+            hybe_pattern=pattern,
+            decode=replace(decode_params, **overrides) if overrides else None,
         ))
     if not gene_sets:
         raise ValueError("At least one [[gene_sets]] entry is required")
     if len({item.name for item in gene_sets}) != len(gene_sets):
         raise ValueError("gene_sets names must be unique")
 
-    decode_params = DecodeParameters(**scientific)
     execution_params = ExecutionParameters(**execution)
-    if decode_params.ncols < 1 or decode_params.min_bits < 1:
-        raise ValueError("decode.ncols and decode.min_bits must be at least 1")
-    if decode_params.spatial_workers == 0 or decode_params.spatial_workers < -1:
-        raise ValueError("decode.spatial_workers must be -1 or a positive integer")
+    for params in [decode_params] + [g.decode for g in gene_sets if g.decode]:
+        if params.ncols < 1 or params.min_bits < 1:
+            raise ValueError("decode.ncols and decode.min_bits must be at least 1")
+        if params.spatial_workers == 0 or params.spatial_workers < -1:
+            raise ValueError("decode.spatial_workers must be -1 or a positive integer")
     if execution_params.n_jobs < 1:
         raise ValueError("execution.n_jobs must be at least 1")
     if execution_params.backend not in {"threading", "loky", "multiprocessing"}:
         raise ValueError("execution.backend must be threading, loky, or multiprocessing")
     return DecodeRunConfig(tuple(gene_sets), isets, fovs, fov_source_template,
-                           decode_params, execution_params)
+                           decode_params, execution_params, fov_spec)
+
+
+def params_for(config: DecodeRunConfig, gene_set: GeneSetConfig) -> DecodeParameters:
+    return gene_set.decode or config.decode
+
+
+_ROUND_NUMBER = re.compile(r"^[A-Za-z]*(\d+)")
+
+
+def _round_sort_key(tag: str):
+    match = _ROUND_NUMBER.match(tag)
+    return (0, int(match.group(1)), tag) if match else (1, 0, tag)
+
+
+def discover_hybe_rounds(fitting_folder: Path, pattern: str, iset: int) -> tuple[str, ...]:
+    """Rounds in ``fitting_folder`` whose name (without _setN) matches ``pattern``.
+
+    Sorted by the number after the leading letters (R2 before R10), as in the
+    decoding notebooks' ``int(x.split('_')[0][1:])``.
+    """
+    suffix = f"_set{iset}"
+    tags = set()
+    for path in glob.glob(str(Path(fitting_folder) / f"Conv_zscan{iset}_*--*{suffix}--dapiFeatures.npz")):
+        tag = Path(path).name.split("--")[1]
+        if tag.endswith(suffix):
+            tags.add(tag[: -len(suffix)])
+    rounds = tuple(sorted((tag for tag in tags if fnmatch.fnmatchcase(tag, pattern)), key=_round_sort_key))
+    if not rounds:
+        raise FileNotFoundError(
+            f"No rounds matching {pattern!r} with set{iset} DAPI fits in {fitting_folder}"
+        )
+    return rounds
+
+
+def resolve_hybe_rounds(config: DecodeRunConfig) -> DecodeRunConfig:
+    """Replace hybe_rounds patterns with the rounds found in each fitting folder."""
+    resolved = []
+    for gene_set in config.gene_sets:
+        if gene_set.hybe_pattern and not gene_set.hybe_rounds:
+            per_set = {iset: discover_hybe_rounds(gene_set.fitting_folder, gene_set.hybe_pattern, iset)
+                       for iset in config.isets}
+            first = per_set[config.isets[0]]
+            differing = [iset for iset, rounds in per_set.items() if rounds != first]
+            if differing:
+                raise ValueError(f"{gene_set.name}: sets {differing} have different rounds than "
+                                 f"set{config.isets[0]}: {per_set}")
+            gene_set = replace(gene_set, hybe_rounds=first)
+        resolved.append(gene_set)
+    return replace(config, gene_sets=tuple(resolved))
+
+
+def gene_set_fovs(config: DecodeRunConfig, gene_set: GeneSetConfig,
+                  isets: Optional[Iterable[int]] = None, fovs: Any = None) -> dict[int, tuple[str, ...]]:
+    """FOVs to decode for one gene set, per tissue set."""
+    spec = fovs if fovs is not None else config.fovs
+    if spec is None:
+        chosen = tuple(isets) if isets else config.isets
+        return {iset: config.fovs_by_iset[iset] for iset in chosen}
+    specs = resolve_set_specs(spec, isets=isets, configured_isets=config.isets)
+    return {
+        iset: tuple(choose_fovs(fitted_fovs(gene_set.fitting_folder, iset), sel, iset,
+                                where=f"{gene_set.name}'s fitting folder"))
+        for iset, sel in sorted(specs.items())
+    }
 
 
 def _validate_fov_tissue(fov: str, iset: int) -> None:
@@ -189,9 +294,12 @@ def _decode_task(task: DecodeTask, params: DecodeParameters, recompute_drift: bo
     return f"{gene_set.name} set{task.iset} {task.fov}: success"
 
 
-def _calibrate_medh(config: DecodeRunConfig, gene_set: GeneSetConfig) -> None:
+def _calibrate_medh(config: DecodeRunConfig, gene_set: GeneSetConfig,
+                    fovs_by_iset: Optional[dict] = None) -> None:
     from . import decoding
 
+    fovs_by_iset = fovs_by_iset if fovs_by_iset is not None else config.fovs_by_iset
+    params = params_for(config, gene_set)
     execution = config.execution
     if not execution.recompute_medh:
         if not gene_set.medh_file.exists():
@@ -210,10 +318,10 @@ def _calibrate_medh(config: DecodeRunConfig, gene_set: GeneSetConfig) -> None:
 
     iset = execution.calibration_iset
     if iset is None:
-        iset = next(iter(config.fovs_by_iset))
+        iset = next(iter(fovs_by_iset))
     fov = execution.calibration_fov
     if fov is None:
-        fov = config.fovs_by_iset[iset][0]
+        fov = fovs_by_iset[iset][0]
     _validate_fov_tissue(fov, iset)
     gene_set.output_folder.mkdir(parents=True, exist_ok=True)
     dec = decoding.main(
@@ -222,12 +330,12 @@ def _calibrate_medh(config: DecodeRunConfig, gene_set: GeneSetConfig) -> None:
         fov_folder=gene_set.fitting_folder,
         save_folder=gene_set.output_folder,
         helper_folder=gene_set.helper_folder,
-        ncols=config.decode.ncols,
-        th_h=config.decode.intensity_threshold,
+        ncols=params.ncols,
+        th_h=params.intensity_threshold,
         verbose=True,
-        use_zarr=config.decode.use_zarr,
+        use_zarr=params.use_zarr,
         save=True,
-        save_XH_pruned=config.decode.save_xh_pruned,
+        save_XH_pruned=params.save_xh_pruned,
         force=True,
         lib_fl=gene_set.codebook,
         htagref=gene_set.reference_for_tissue(iset),
@@ -235,12 +343,12 @@ def _calibrate_medh(config: DecodeRunConfig, gene_set: GeneSetConfig) -> None:
         medH_fl=gene_set.medh_file,
         recompute_medh=True,
         recompute_drift=execution.recompute_drift,
-        drift_rescale=config.decode.drift_rescale,
-        drift_threshold=config.decode.drift_threshold,
-        min_bits=config.decode.min_bits,
-        cluster_distance=config.decode.cluster_distance,
-        score_threshold=config.decode.score_threshold,
-        spatial_workers=config.decode.spatial_workers,
+        drift_rescale=params.drift_rescale,
+        drift_threshold=params.drift_threshold,
+        min_bits=params.min_bits,
+        cluster_distance=params.cluster_distance,
+        score_threshold=params.score_threshold,
+        spatial_workers=params.spatial_workers,
     )
     del dec
     gc.collect()
@@ -257,15 +365,17 @@ def run_decoding(config: DecodeRunConfig) -> list[str]:
             config,
             fovs_by_iset=_fovs_from_xml_template(config.fov_source_template, config.isets),
         )
+    config = resolve_hybe_rounds(config)
     results = []
     for gene_set in config.gene_sets:
-        _calibrate_medh(config, gene_set)
+        fovs_by_iset = gene_set_fovs(config, gene_set)
+        _calibrate_medh(config, gene_set, fovs_by_iset)
         tasks = [DecodeTask(gene_set, iset, fov)
-                 for iset, fovs in config.fovs_by_iset.items() for fov in fovs]
+                 for iset, fovs in fovs_by_iset.items() for fov in fovs]
         results.extend(Parallel(
             n_jobs=config.execution.n_jobs,
             backend=config.execution.backend,
             verbose=config.execution.joblib_verbose,
-        )(delayed(_decode_task)(task, config.decode, config.execution.recompute_drift)
+        )(delayed(_decode_task)(task, params_for(config, gene_set), config.execution.recompute_drift)
           for task in tasks))
     return results

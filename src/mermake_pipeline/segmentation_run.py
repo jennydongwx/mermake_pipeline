@@ -18,7 +18,7 @@ except ModuleNotFoundError:
 
 from .helpers.ioMicroS6A import read_im
 from .segmentation import reference_image_path, segment_fovs, segment_single_fov
-from .spatial_helpers import fov_set_number
+from .spatial_helpers import FovSpec, choose_fovs, fov_set_number, parse_fov_spec, resolve_set_specs
 
 
 @dataclass(frozen=True)
@@ -81,68 +81,15 @@ class SegmentationRunConfig:
     fovs: Any = "all"
 
 
-FovSpec = Union[str, int, Sequence[Union[int, str]]]
-_RANGE = re.compile(r"^(\d+)\s*:\s*(\d+)$")
-
-
-def parse_fov_spec(spec: FovSpec) -> Optional[tuple[frozenset[int], frozenset[str]]]:
-    """Parse an FOV selection; ``None`` means all FOVs.
-
-    Accepts "all", inclusive ranges and numbers like MERMAKE's ``fov_range``
-    ("64:120", "10:40,55,60:62"), full FOV names ("Conv_zscan1_064"), or a
-    list mixing those. Numbers are the FOV numbers in the file names (064 -> 64).
-    """
-    items = [spec] if isinstance(spec, (str, int)) else list(spec)
-    tokens: list[str] = []
-    for item in items:
-        if isinstance(item, bool):
-            raise ValueError(f"Invalid FOV selection item: {item!r}")
-        tokens.extend(part.strip() for part in str(item).split(",") if part.strip())
-    if not tokens:
-        raise ValueError("FOV selection is empty")
-    if any(token.lower() == "all" for token in tokens):
-        if len(tokens) > 1:
-            raise ValueError('"all" cannot be combined with other FOVs')
-        return None
-    numbers: set[int] = set()
-    names: set[str] = set()
-    for token in tokens:
-        match = _RANGE.match(token)
-        if match:
-            start, end = int(match.group(1)), int(match.group(2))
-            if end < start:
-                raise ValueError(f"FOV range {token!r} ends before it starts")
-            numbers.update(range(start, end + 1))
-        elif token.isdigit():
-            numbers.add(int(token))
-        elif token.startswith("Conv_zscan"):
-            fov_set_number(token)  # validates the name
-            names.add(token)
-        else:
-            raise ValueError(
-                f"Cannot read FOV selection {token!r}; use all, 64, 64:120 or Conv_zscan1_064"
-            )
-    return frozenset(numbers), frozenset(names)
-
-
 def _set_specs(config: SegmentationRunConfig, isets: Optional[Iterable[int]],
                fovs: Optional[FovSpec]) -> dict[int, FovSpec]:
     """Resolve which FOV spec applies to which tissue set."""
-    spec = config.fovs if fovs is None else fovs
-    if isinstance(spec, dict):
-        table = {}
-        for key, value in spec.items():
-            match = re.fullmatch(r"set(\d+)", str(key))
-            if not match:
-                raise ValueError(f"run.fovs keys must look like set1, set2; got {key!r}")
-            table[int(match.group(1))] = value
-        chosen = tuple(isets) if isets else (config.isets or tuple(sorted(table)))
-        missing = [iset for iset in chosen if iset not in table]
-        if missing:
-            raise ValueError(f"run.fovs has no entry for set(s) {missing}")
-        return {iset: table[iset] for iset in chosen}
-    chosen = tuple(isets) if isets else (config.isets or (fov_set_number(config.calibration.fov),))
-    return {iset: spec for iset in chosen}
+    return resolve_set_specs(
+        config.fovs if fovs is None else fovs,
+        isets=isets,
+        configured_isets=config.isets,
+        default_isets=(fov_set_number(config.calibration.fov),),
+    )
 
 
 def discover_reference_fovs(config: SegmentationRunConfig, iset: int) -> dict[int, str]:
@@ -172,20 +119,7 @@ def select_fovs(
     selected: list[str] = []
     for iset, spec in sorted(_set_specs(config, isets, fovs).items()):
         available = discover_reference_fovs(config, iset)
-        parsed = parse_fov_spec(spec)
-        if parsed is None:
-            chosen = [available[n] for n in sorted(available)]
-        else:
-            numbers, names = parsed
-            wrong_set = sorted(name for name in names if fov_set_number(name) != iset)
-            if wrong_set:
-                raise ValueError(f"FOVs {wrong_set} are not in set{iset}")
-            by_name = {name: number for number, name in available.items()}
-            missing = sorted(numbers - set(available)) + sorted(names - set(by_name))
-            if missing:
-                raise ValueError(f"set{iset}: FOVs not found in the reference round: {missing}")
-            wanted = numbers | {by_name[name] for name in names}
-            chosen = [available[n] for n in sorted(wanted)]
+        chosen = choose_fovs(available, spec, iset, where="the reference round")
         no_data = [fov for fov in chosen
                    if not (reference_image_path(fov, config.paths.data_folder, config.reference_round)
                            .parent / fov.rsplit("_", 1)[-1] / "data").exists()]
