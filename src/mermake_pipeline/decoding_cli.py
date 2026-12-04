@@ -5,7 +5,8 @@ import argparse
 from dataclasses import replace
 from pathlib import Path
 
-from .decoding_run import gene_set_fovs, load_run_config, resolve_hybe_rounds, run_decoding
+from .decoding_run import (FAILED_FOVS_CSV, failed_results, gene_set_fovs, load_run_config,
+                           resolve_hybe_rounds, run_decoding)
 
 
 def main() -> int:
@@ -96,10 +97,18 @@ def main() -> int:
         return 0
     print(f"parallel jobs: {config.execution.n_jobs} ({config.execution.backend})")
     print(f"recompute medH: {config.execution.recompute_medh}")
+    print(f"on error: {config.execution.on_error}")
     if args.check_config:
         return 0
-    for result in run_decoding(config):
+    results = run_decoding(config)
+    for result in results:
         print(result)
+    failed = failed_results(results)
+    if failed:
+        folders = sorted({str(gene_set.output_folder / FAILED_FOVS_CSV) for gene_set in config.gene_sets})
+        print(f"\n{len(failed)} of {len(results)} FOV tasks failed and were skipped; see "
+              + ", ".join(folders))
+        return 1
     return 0
 
 

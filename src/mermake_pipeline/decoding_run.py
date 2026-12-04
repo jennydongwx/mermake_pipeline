@@ -6,11 +6,15 @@ module owns run configuration, cache policy, FOV discovery, and concurrency.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields, replace
+import csv
+from datetime import datetime
 import fnmatch
 import gc
 from pathlib import Path
 import glob
 import re
+import threading
+import traceback
 from typing import Any, Iterable, Optional
 
 try:
@@ -46,6 +50,10 @@ class ExecutionParameters:
     recompute_drift: bool = False
     calibration_fov: str | None = None
     calibration_iset: int | None = None
+    # A FOV whose decoding raises (e.g. a speckle FOV asking for 80 GB): "skip" records it
+    # in <output_folder>/failed_fovs.csv (+ traceback in failed_fovs.log) and continues;
+    # "raise" stops the run as before. Calibration errors always stop the run.
+    on_error: str = "skip"
 
 
 @dataclass(frozen=True)
@@ -183,6 +191,8 @@ def load_run_config(path: str | Path) -> DecodeRunConfig:
         raise ValueError("execution.n_jobs must be at least 1")
     if execution_params.backend not in {"threading", "loky", "multiprocessing"}:
         raise ValueError("execution.backend must be threading, loky, or multiprocessing")
+    if execution_params.on_error not in {"skip", "raise"}:
+        raise ValueError('execution.on_error must be "skip" or "raise"')
     return DecodeRunConfig(tuple(gene_sets), isets, fovs, fov_source_template,
                            decode_params, execution_params, fov_spec)
 
@@ -257,7 +267,50 @@ def _validate_fov_tissue(fov: str, iset: int) -> None:
         raise ValueError(f"FOV {fov!r} encodes set{parsed}, but was assigned to set{iset}")
 
 
-def _decode_task(task: DecodeTask, params: DecodeParameters, recompute_drift: bool) -> str:
+FAILED_FOVS_CSV = "failed_fovs.csv"
+FAILED_FOVS_LOG = "failed_fovs.log"
+FAILURE_PREFIX = "FAILED"
+_failure_lock = threading.Lock()
+
+
+def record_failure(output_folder: Path, gene_set: str, iset: int, fov: str, error: BaseException) -> Path:
+    """Append one failed FOV to failed_fovs.csv and its traceback to failed_fovs.log."""
+    output_folder = Path(output_folder)
+    output_folder.mkdir(parents=True, exist_ok=True)
+    when = datetime.now().isoformat(timespec="seconds")
+    message = " ".join(str(error).split())[:500]
+    table = output_folder / FAILED_FOVS_CSV
+    with _failure_lock:
+        new = not table.exists()
+        with table.open("a", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            if new:
+                writer.writerow(["time", "gene_set", "iset", "fov", "error_type", "message"])
+            writer.writerow([when, gene_set, iset, fov, type(error).__name__, message])
+        with (output_folder / FAILED_FOVS_LOG).open("a", encoding="utf-8") as handle:
+            handle.write(f"===== {when} {gene_set} set{iset} {fov}\n")
+            handle.write("".join(traceback.format_exception(type(error), error, error.__traceback__)))
+            handle.write("\n")
+    return table
+
+
+def _decode_task(task: DecodeTask, params: DecodeParameters, recompute_drift: bool,
+                 on_error: str = "raise") -> str:
+    """Decode one FOV; with on_error="skip", record a failure and return instead of raising."""
+    try:
+        return _decode_fov(task, params, recompute_drift)
+    except Exception as error:   # noqa: BLE001 - recorded, and re-raised unless skipping
+        if on_error != "skip":
+            raise
+        table = record_failure(task.gene_set.output_folder, task.gene_set.name, task.iset, task.fov, error)
+        summary = f"{type(error).__name__}: {' '.join(str(error).split())[:200]}"
+    # Outside the except block the traceback (and the arrays its frames hold) is released.
+    gc.collect()
+    print(f"{FAILURE_PREFIX}: {task.gene_set.name} set{task.iset} {task.fov}: {summary} (recorded in {table})")
+    return f"{FAILURE_PREFIX} {task.gene_set.name} set{task.iset} {task.fov}: {summary}"
+
+
+def _decode_fov(task: DecodeTask, params: DecodeParameters, recompute_drift: bool) -> str:
     from . import decoding
 
     _validate_fov_tissue(task.fov, task.iset)
@@ -356,8 +409,18 @@ def _calibrate_medh(config: DecodeRunConfig, gene_set: GeneSetConfig,
         raise RuntimeError(f"Calibration did not create {gene_set.medh_file}")
 
 
+def failed_results(results: Iterable[str]) -> list[str]:
+    """The result lines of FOVs that failed and were skipped."""
+    return [line for line in results if line.startswith(FAILURE_PREFIX)]
+
+
 def run_decoding(config: DecodeRunConfig) -> list[str]:
-    """Calibrate shared normalization serially, then decode FOVs in parallel."""
+    """Calibrate shared normalization serially, then decode FOVs in parallel.
+
+    With execution.on_error = "skip" (default), a FOV that raises is recorded in
+    <output_folder>/failed_fovs.csv and the others continue; its result line
+    starts with "FAILED" (see failed_results).
+    """
     from joblib import Parallel, delayed
 
     if config.fov_source_template:
@@ -376,6 +439,7 @@ def run_decoding(config: DecodeRunConfig) -> list[str]:
             n_jobs=config.execution.n_jobs,
             backend=config.execution.backend,
             verbose=config.execution.joblib_verbose,
-        )(delayed(_decode_task)(task, params_for(config, gene_set), config.execution.recompute_drift)
+        )(delayed(_decode_task)(task, params_for(config, gene_set), config.execution.recompute_drift,
+                                config.execution.on_error)
           for task in tasks))
     return results

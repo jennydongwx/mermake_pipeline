@@ -113,6 +113,25 @@ normally requires forced decoding or a new output directory.
 `recompute_drift` independently controls the per-FOV drift pickle. Set it to
 true when changing DAPI features, the reference round, or drift parameters.
 
+## Failed FOVs
+
+With `on_error = "skip"` in `[execution]` (the default), a FOV whose decoding
+raises an error is skipped and the run continues with the other FOVs. Typical
+cause: a FOV with speckles or other bright debris, where thousands of fits sit
+within `cluster_distance` of one another and the clustering step asks for tens
+of GB (`DefaultCPUAllocator: not enough memory`).
+
+Each failure is recorded in the gene set's output folder:
+
+- `failed_fovs.csv`: time, gene set, tissue set, FOV, error type and message
+  (one row per failure; reruns append);
+- `failed_fovs.log`: the full traceback.
+
+The failed FOV writes no `decodedNew_<FOV>.npz`, so a rerun retries it. At the
+end the CLI prints how many FOV tasks failed and exits with code 1. Set
+`on_error = "raise"` to stop at the first error instead. Errors while
+calibrating `medH` always stop the run.
+
 ## Concurrency
 
 The notebook used `Parallel(n_jobs=2, backend="threading")`. Those values are

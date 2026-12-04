@@ -34,6 +34,9 @@ joblib_verbose = 10
 # First run for a gene set: true. Reuse a validated medH file: false.
 recompute_medh = true
 recompute_drift = true
+# "skip": a FOV that errors (e.g. out of memory on a speckle FOV) is recorded in
+# <output_folder>/failed_fovs.csv and the run continues; "raise": stop at the error.
+on_error = "skip"
 calibration_iset = 1
 calibration_fov = "Conv_zscan1_074"
 

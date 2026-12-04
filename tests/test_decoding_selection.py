@@ -214,6 +214,70 @@ class RunTests(unittest.TestCase):
             self.assertEqual(brbb[1]["htagref"], "R1_MER_s0__P3_A1_set1")  # shared reference round
 
 
+    def _two_fov_config(self, root, on_error=None):
+        fit_folder(root, "pancan_fit", ROUNDS_S0, [47, 48, 49])
+        path = write_toml(root, 'isets = [1]\nfovs = "all"',
+                          gene_set(root, "RNAs0", '"R*_s0__*"', "pancan_fit"))
+        if on_error:
+            path.write_text(path.read_text().replace("[execution]", f'[execution]\non_error = "{on_error}"'))
+        return load_run_config(path)
+
+    @staticmethod
+    def _fake_main_failing_on(bad_fov):
+        def fake_main(**kwargs):
+            Path(kwargs["medH_fl"]).parent.mkdir(parents=True, exist_ok=True)
+            Path(kwargs["medH_fl"]).touch()
+            if kwargs["fov"] == bad_fov and not kwargs["recompute_medh"]:
+                raise RuntimeError("[enforce fail at alloc_cpu.cpp:72] data. DefaultCPUAllocator: "
+                                   "not enough memory: you tried to allocate 80078541616 bytes")
+            return object()
+        return fake_main
+
+    def test_failing_fov_is_recorded_and_the_rest_continue(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            config = self._two_fov_config(root)
+            self.assertEqual(config.execution.on_error, "skip")              # default
+            with patch.object(decoding, "main", side_effect=self._fake_main_failing_on("Conv_zscan1_048")), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                results = run_decoding(config)
+            from mermake_pipeline.decoding_run import failed_results
+            self.assertEqual(len(results), 3)
+            self.assertEqual(len(failed_results(results)), 1)
+            self.assertIn("Conv_zscan1_048: RuntimeError: [enforce fail", failed_results(results)[0])
+            self.assertTrue(results[0].endswith("success") and results[2].endswith("success"))
+            out = root / "out_RNAs0"
+            import csv
+            rows = list(csv.DictReader((out / "failed_fovs.csv").open()))
+            self.assertEqual([(r["gene_set"], r["iset"], r["fov"], r["error_type"]) for r in rows],
+                             [("RNAs0", "1", "Conv_zscan1_048", "RuntimeError")])
+            self.assertIn("80078541616 bytes", rows[0]["message"])
+            log = (out / "failed_fovs.log").read_text()
+            self.assertIn("Traceback", log)
+            self.assertIn("Conv_zscan1_048", log)
+            with patch.object(decoding, "main", side_effect=self._fake_main_failing_on("Conv_zscan1_048")), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                run_decoding(config)                                          # a rerun appends
+            self.assertEqual(len(list(csv.DictReader((out / "failed_fovs.csv").open()))), 2)
+
+    def test_on_error_raise_stops_the_run(self):
+        with TemporaryDirectory() as folder:
+            config = self._two_fov_config(Path(folder), on_error="raise")
+            with patch.object(decoding, "main", side_effect=self._fake_main_failing_on("Conv_zscan1_048")), \
+                    self.assertRaisesRegex(RuntimeError, "not enough memory"):
+                run_decoding(config)
+            self.assertFalse((Path(folder) / "out_RNAs0" / "failed_fovs.csv").exists())
+
+    def test_bad_on_error_value_is_a_config_error(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            fit_folder(root, "pancan_fit", ROUNDS_S0, [47])
+            path = write_toml(root, 'isets = [1]\nfovs = "all"', gene_set(root, "RNAs0", '"R*_s0__*"', "pancan_fit"))
+            path.write_text(path.read_text().replace("[execution]", '[execution]\non_error = "ignore"'))
+            with self.assertRaisesRegex(ValueError, "on_error"):
+                load_run_config(path)
+
+
 class CliTests(unittest.TestCase):
     def run_cli(self, *args):
         out = io.StringIO()
@@ -234,6 +298,19 @@ class CliTests(unittest.TestCase):
             self.assertIn("[RNAs0] 3 rounds, intensity_threshold=4000", out)
             self.assertIn("R10_MER_s0__P3_C4", out)
             self.assertIn("set1: 2 FOVs: Conv_zscan1_047, Conv_zscan1_048", out)
+
+    def test_cli_exits_1_and_points_to_the_table_when_a_fov_failed(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            fit_folder(root, "pancan_fit", ROUNDS_S0, [47])
+            path = write_toml(root, 'isets = [1]\nfovs = "all"', gene_set(root, "RNAs0", '"R*_s0__*"', "pancan_fit"))
+            with patch.object(decoding_cli, "run_decoding",
+                              return_value=["RNAs0 set1 Conv_zscan1_047: success",
+                                            "FAILED RNAs0 set1 Conv_zscan1_048: RuntimeError: x"]):
+                code, out = self.run_cli(str(path))
+            self.assertEqual(code, 1)
+            self.assertIn("1 of 2 FOV tasks failed and were skipped", out)
+            self.assertIn("failed_fovs.csv", out)
 
     def test_single_fov_mode_still_works(self):
         with TemporaryDirectory() as folder:
